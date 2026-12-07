@@ -1,0 +1,11 @@
+[Unit]
+Description=Check GitHub for a new mdkit.cn production release
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+Unit=mdkit-pull.service
+
+[Install]
+WantedBy=timers.target

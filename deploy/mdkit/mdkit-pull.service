@@ -1,0 +1,17 @@
+[Unit]
+Description=Pull the approved mdkit.cn release from GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=mdkit-deploy
+Group=mdkit-deploy
+ExecStart=/usr/bin/python3 /opt/mdkit/pull.py
+TimeoutStartSec=120
+UMask=0022
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/www/tiptap-markdown-react
