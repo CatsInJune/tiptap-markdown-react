@@ -11,7 +11,6 @@ import {
   VersionHistoryDemo,
   HostPlacedFindDemo,
   I18nDemo,
-  HeroDemo,
   MarkdownIngestDemo,
   MarkdownOutputDemo,
   MathDemo,
@@ -38,7 +37,6 @@ import {
   INSERT_MARKDOWN_API,
   MATH_API,
   MATH_LABELS_API,
-  PACKAGE_FEATURES,
   PREVIEW_API,
   RENDER_HTML_API,
   REPORT_CONTENT_API,
@@ -50,17 +48,20 @@ import {
 import {
   ApiTable,
   ComponentSection,
-  CopyRow,
   DemoBlock,
   DocsShell,
   PageToc,
-  Reveal,
-  SideNav,
-  SiteFooter,
   Snippet,
   TopNav,
+  openDocSearch,
   useHashRoute,
 } from './ui';
+import { Quickstart, quickstartSections } from './Quickstart';
+import { VersionArchive, archiveSections } from './VersionArchive';
+import { GuideArticle, Changelog } from './GuideArticle';
+import { guides } from './guide-data';
+import { RenderPlayground } from './RenderPlayground';
+import { ArticleFooter } from './ArticleFooter';
 import { LangProvider, useLang, useT, useTx } from './lang';
 import { useEffect, type ReactNode } from 'react';
 import { TiptapConfigProvider } from 'tiptap-markdown-react';
@@ -85,116 +86,6 @@ const COMMENT_REF_API = [
   { name: 'getCommentIds', desc: 'Deduplicated comment ids in document order', type: '() => string[]', defaultVal: '—' },
 ];
 
-function HomePage() {
-  const tx = useTx();
-  const t = useT();
-  return (
-    <>
-      <section className="hero">
-        <div className="badges">
-          <span className="badge">
-            npm <b>v{__LIB_VERSION__}</b>
-          </span>
-          <span className="badge">Tiptap v3</span>
-          <span className="badge">MIT</span>
-          <span className="badge">{tx('零 UI 框架', 'zero UI framework')}</span>
-        </div>
-        <p className="lede">
-          {tx(
-            '基于 Tiptap v3 的全家桶所见即所得编辑器与阅读器。Markdown 进出、自带样式的工具栏、目录、实时预览、服务端渲染——可主题化。',
-            'A batteries-included WYSIWYG editor and reader on Tiptap\u00A0v3. Markdown in/out, styled toolbar, table of contents, live preview, and server-side rendering — themeable.',
-          )}
-        </p>
-        <div className="heroActions">
-          <CopyRow text="npm install tiptap-markdown-react" />
-          <a className="ghost" href="#/components">
-            {tx('浏览组件 →', 'Browse components →')}
-          </a>
-        </div>
-      </section>
-
-      <section className="homeSection">
-        <Reveal>
-          <div className="sectionHead">
-            <p className="kicker">{tx('实时演示', 'Live')}</p>
-            <h2>{tx('就在这里试', 'Try it right here')}</h2>
-            <p className="sectionLede">
-              {tx(
-                '下面的面板就是真实的包。编辑、看预览、看服务端渲染，或查看 Markdown 产物。',
-                'The panel below is the real package. Edit, switch to the preview, the server render, or peek at Markdown output.',
-              )}
-            </p>
-          </div>
-        </Reveal>
-        <Reveal delay={80}>
-          <HeroDemo />
-        </Reveal>
-      </section>
-
-      <section className="homeSection">
-        <Reveal>
-          <div className="sectionHead">
-            <p className="kicker">{tx('为什么', 'Why')}</p>
-            <h2>{tx('编辑器需要的都在，且带样式', 'Everything the editor needs, styled')}</h2>
-          </div>
-        </Reveal>
-        <div className="features">
-          {PACKAGE_FEATURES.map((f, i) => (
-            <Reveal key={f.title} delay={i * 50}>
-              <div className="feature">
-                <span className="featureIcon">{f.icon}</span>
-                <h3>{t(f.title)}</h3>
-                <p>{t(f.body)}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section className="homeSection">
-        <Reveal>
-          <div className="sectionHead">
-            <p className="kicker">{tx('快速上手', 'Quick start')}</p>
-            <h2>{tx('三种渲染方式', 'Three ways to render')}</h2>
-          </div>
-        </Reveal>
-        <h3>{tx('1. 编辑器 + 工具栏', '1. Editor + toolbar')}</h3>
-        <Snippet
-          code={`import { useState } from 'react';
-import type { Editor } from '@tiptap/react';
-import { MarkdownWysiwygEditor, EditorToolbar } from 'tiptap-markdown-react';
-import 'tiptap-markdown-react/style.css';
-
-function Composer() {
-  const [editor, setEditor] = useState<Editor | null>(null);
-  return (
-    <div>
-      {editor && <EditorToolbar editor={editor} />}
-      <MarkdownWysiwygEditor initialMarkdown="# Hello" onEditorReady={setEditor} />
-    </div>
-  );
-}`}
-        />
-        <h3>{tx('2. 客户端预览', '2. Client preview')}</h3>
-        <Snippet
-          code={`import { MarkdownPreview } from 'tiptap-markdown-react';
-<MarkdownPreview
-  markdown={markdown}
-  sources={[{ index: '1', url: 'https://…', title: 'FY2025' }]}
-/>`}
-        />
-        <h3>{tx('3. 服务端阅读页（SEO）', '3. Server reader (SEO)')}</h3>
-        <Snippet
-          code={`import { renderReportHtml, ReportContent } from 'tiptap-markdown-react/server';
-
-const { html, toc } = renderReportHtml(markdown);
-return <ReportContent html={html} />;`}
-        />
-      </section>
-    </>
-  );
-}
-
 function ComponentsPage() {
   const t = useT();
   const tx = useTx();
@@ -203,7 +94,6 @@ function ComponentsPage() {
   );
   return (
     <DocsShell
-      sidebar={<SideNav groups={COMPONENT_NAV} />}
       toc={<PageToc page="components" items={tocItems} />}
     >
       <div className="docsPageHead">
@@ -246,7 +136,7 @@ function ComponentsPage() {
         id="find"
         title="Find & replace"
         description="Cmd/Ctrl+F while the editor has focus opens a floating bar: the match counter sits inside the search field, navigation wraps around, match-case / whole-word toggles, replace and replace-all. Regex (RE2) stays available through the extension's command, without a button. Matching, highlighting and replacement come from the official @tiptap/extension-find-and-replace — the bar is the library's own UI. Search scope is textblocks: paragraphs, headings, list items, table cells and code blocks; text inside node attributes (equations, chart data, image alt, citation titles) is not searched. Matches may span marks inside one block but never cross blocks. Esc closes the bar, clears highlights and returns focus."
-        importName="MarkdownWysiwygEditor (findReplace), FindReplaceBar"
+        importName="MarkdownWysiwygEditor, FindReplaceBar"
         features={[
           'Cmd/Ctrl+F opens; Esc closes and restores focus',
           'Esc also closes with focus in the document, and is consumed (a host drawer wrapping the bar stays open)',
@@ -316,7 +206,7 @@ function ComponentsPage() {
           'Comment popover body stays host-owned',
         ]}
         demo={
-          <DemoBlock title="Chinese ⇄ English" description="The header 中 / EN switch drives this editor, the toolbar and the TOC. Unsaved edits stay.">
+          <DemoBlock title="Chinese editor interface" description="Open a toolbar menu or the find bar to see the labels supplied by the Chinese locale.">
             <I18nDemo />
           </DemoBlock>
         }
@@ -373,7 +263,8 @@ function ComponentsPage() {
         id="equations"
         title="Equations"
         description="KaTeX inline and block math. Insert from the toolbar More menu; click a formula to edit LaTeX in place (the document formula updates live; the popover is input-only). Typing $ / $$ never converts — dollar amounts stay text. Markdown round-trip uses $$."
-        importName="EditorToolbar, renderReportHtml"
+        importName="EditorToolbar"
+        serverImports="renderReportHtml"
         features={[
           'More → Inline equation / Block equation (no keyboard shortcut)',
           'Click formula → in-place KaTeX + LaTeX input below (Notion-style)',
@@ -391,7 +282,7 @@ function ComponentsPage() {
         api={MATH_API}
         extra={
           <>
-            <h4>English equation strings</h4>
+            <h4>{tx('公式控件的默认英文文案', 'English equation strings')}</h4>
             <ApiTable rows={MATH_LABELS_API} />
             <Snippet
               code={`editor.commands.insertInlineMath({ latex: 'E = mc^2' })
@@ -412,7 +303,8 @@ editor.commands.insertBlockMath({ latex: '\\\\sum x' })
         id="charts"
         title="Charts"
         description="Data charts: HTML comment JSON + GFM table. Chart.js renders in the editor, preview, and reading page (SSR placeholder → client hydrate). Click a chart to edit config JSON and table source."
-        importName="MarkdownWysiwygEditor, ReportContentWithCharts, renderReportHtml"
+        importName="MarkdownWysiwygEditor, ReportContentWithCharts"
+        serverImports="renderReportHtml"
         features={[
           'Author form: <!-- {"chartType":"line","x":"...","y":"..."} --> + table',
           'MVP types: line / bar / column / pie / donut / area; multi-config → tabs',
@@ -480,7 +372,7 @@ const { html } = renderReportHtml(markdown);
         id="comment-anchors"
         title="Comment Anchors"
         description="Edit-session review annotations: map decoded comment segments onto text ranges as marks, render a block-left gutter, and report clicks. Read-only preview never renders comments; getMarkdown() strips all marks."
-        importName="MarkdownWysiwygEditor (comments), CommentPopover"
+        importName="MarkdownWysiwygEditor, CommentPopover"
         features={[
           'Segments → text-range marks (commentMapper + overlap merge)',
           'Overlapping comments merge into data-comment-ids',
@@ -523,7 +415,7 @@ const { html } = renderReportHtml(markdown);
         id="citations"
         title="Citations [^n]"
         description="Inline circular citation pills aligned with body text (not super/subscript). Library renders the marker; hosts mount Popover via renderCitation NodeView slot."
-        importName="createCitationRef, RenderCitation"
+        importName="createCitationRef, type RenderCitation"
         features={[
           'Parses [^n] via CitationRef markdownTokenizer',
           'Mid-line accent-wash circular pills (CSS .citation-ref)',
@@ -563,7 +455,7 @@ const [active, setActive] = useState(null);
         id="report-content"
         title="ReportContent"
         description="Pass html from renderReportHtml(). The ./reader export draws the left outline; the ./server export is the static HTML shell."
-        importName="ReportContent"
+        serverImports="ReportContent"
         features={[
           'Pure HTML injection with editorContent styles',
           './reader adds the same left outline as the editor',
@@ -594,7 +486,7 @@ const [active, setActive] = useState(null);
         id="render-html"
         title="renderReportHtml"
         description="Server-only function. Renders markdown to HTML + TOC without a browser or Tiptap Editor instance."
-        importName="renderReportHtml"
+        serverImports="renderReportHtml"
         features={[
           'Pure function — runs in Server Components / ISR',
           'Stable slug anchors via makeTocGetId',
@@ -612,6 +504,7 @@ const { html, toc } = renderReportHtml(markdown, {
         }
         api={RENDER_HTML_API}
       />
+      <ArticleFooter page="components" />
     </DocsShell>
   );
 }
@@ -624,7 +517,6 @@ function DemosPage() {
   );
   return (
     <DocsShell
-      sidebar={<SideNav groups={DEMO_NAV} />}
       toc={<PageToc page="demos" items={tocItems} />}
     >
       <div className="docsPageHead">
@@ -890,6 +782,7 @@ function DemosPage() {
           {tx('在包裹元素上设置 CSS 变量即可。完整的 --tmr-* 清单见 API 页。', 'Set CSS variables on a wrapper element. See the API page for the full --tmr-* list.')}
         </p>
       </div>
+      <ArticleFooter page="demos" />
     </DocsShell>
   );
 }
@@ -898,6 +791,7 @@ function ApiPage() {
   const t = useT();
   const tx = useTx();
   const tocItems = [
+    { id: 'api-playground', label: tx('试用 renderReportHtml', 'Try renderReportHtml') },
     { id: 'api-client', label: t('Client exports') },
     { id: 'api-server', label: t('Server exports') },
     { id: 'api-theme', label: t('CSS variables') },
@@ -909,9 +803,11 @@ function ApiPage() {
         <p>{tx('props、ref 方法、工具函数与主题变量的完整参考。', 'Complete reference for props, ref methods, utility functions, and theming tokens.')}</p>
       </div>
 
+      <RenderPlayground />
+
       <section id="api-client" className="apiSection">
         <h2>tiptap-markdown-react</h2>
-        <h3>MarkdownWysiwygEditor</h3>
+        <h3 id="api-wysiwyg-editor">MarkdownWysiwygEditor</h3>
         <ApiTable rows={EDITOR_API} />
         <p className="componentDesc">
           {tx('Markdown 导入是内建的：', 'Markdown ingestion is built in: ')}
@@ -935,10 +831,10 @@ function ApiPage() {
           <code>MarkdownPaste</code> / <code>MarkdownFileDrop</code>
           {tx(' 已导出，供自建管线使用。', ' are exported for custom pipelines.')}
         </p>
-        <h4>Ref methods</h4>
+        <h4 id="api-ref-methods">{tx('ref 方法', 'Ref methods')}</h4>
         <ApiTable rows={EDITOR_REF_API} />
 
-        <h3>EditorToolbar</h3>
+        <h3 id="api-editor-toolbar">EditorToolbar</h3>
         <ApiTable rows={TOOLBAR_API} />
         <p className="componentDesc">
           {tx('更多菜单含 ', 'More menu includes ')}<em>{tx('行内公式', 'Inline equation')}</em> / <em>{tx('块级公式', 'Block equation')}</em>
@@ -947,7 +843,7 @@ function ApiPage() {
         </p>
         <ApiTable rows={MATH_LABELS_API} />
 
-        <h3>Equations</h3>
+        <h3 id="api-equations">{tx('公式', 'Equations')}</h3>
         <p className="componentDesc">
           {tx('公式内置于 ', 'Math lives in ')}<code>baseExtensions</code>
           {tx('（编辑器、预览与 SSR 共用）。Markdown 只认 ', ' (editor, preview, and SSR). Markdown uses ')}
@@ -957,10 +853,10 @@ function ApiPage() {
         </p>
         <ApiTable rows={MATH_API} />
 
-        <h3>MarkdownPreview</h3>
+        <h3 id="api-markdown-preview">MarkdownPreview</h3>
         <ApiTable rows={PREVIEW_API} />
 
-        <h3>Citations</h3>
+        <h3 id="api-citations">{tx('引用标注', 'Citations')}</h3>
         <p className="componentDesc">
           <code>[^n]</code>
           {tx(' 被解析成行内圆形圆标。编辑器 / 预览经 ', ' is parsed into a mid-line circular pill. Mount host UI with ')}
@@ -973,16 +869,16 @@ function ApiPage() {
           {tx(' 查数据；阅读页的开合状态归宿主。库不定义你的来源 schema。', ' lookup; reader open state is host-owned. The library does not define your source schema.')}
         </p>
         <ApiTable rows={CITATION_API} />
-        <h4>CitationInteractive</h4>
+        <h4 id="api-citation-interactive">CitationInteractive</h4>
         <ApiTable rows={CITATION_INTERACTIVE_API} />
 
-        <h3>ReportContent</h3>
+        <h3 id="api-report-content">ReportContent</h3>
         <ApiTable rows={REPORT_CONTENT_API} />
 
-        <h3>ColorPalette</h3>
+        <h3 id="api-color-palette">ColorPalette</h3>
         <ApiTable rows={COLOR_PALETTE_API} />
 
-        <h3>Utilities</h3>
+        <h3 id="api-utilities">{tx('工具函数', 'Utilities')}</h3>
         <p className="componentDesc">
           {tx('可从 ', 'Tool functions you can import directly from ')}
           <code>tiptap-markdown-react</code>
@@ -990,7 +886,7 @@ function ApiPage() {
             '. Use them for custom scroll behavior, programmatic markdown insertion, and TOC anchor generation.')}
         </p>
 
-        <h4>scrollToTocHeading</h4>
+        <h4 id="api-scroll-to-heading">scrollToTocHeading</h4>
         <p className="componentDesc">
           {tx('平滑滚动到由 ', 'Smooth-scroll to a heading identified by its ')}
           <code>data-toc-id</code>
@@ -1005,7 +901,7 @@ function ApiPage() {
         </p>
         <ApiTable rows={SCROLL_TO_TOC_HEADING_API} />
 
-        <h4>insertMarkdown</h4>
+        <h4 id="api-insert-markdown">insertMarkdown</h4>
         <p className="componentDesc">
           {tx('在光标处程序化插入一段 markdown。可选的 ', 'Programmatically insert a markdown string at the cursor position. Optional ')}
           <code>sources</code>
@@ -1015,13 +911,13 @@ function ApiPage() {
         </p>
         <ApiTable rows={INSERT_MARKDOWN_API} />
 
-        <h4>TOC / Markdown helpers</h4>
+        <h4 id="api-markdown-helpers">{tx('目录与 Markdown 工具函数', 'TOC / Markdown helpers')}</h4>
         <ApiTable rows={TOC_UTIL_API} />
       </section>
 
       <section id="api-server" className="apiSection">
         <h2>tiptap-markdown-react/server</h2>
-        <h3>renderReportHtml(markdown, lockedTitlesOrOptions?)</h3>
+        <h3 id="api-render-report-html">renderReportHtml(markdown, lockedTitlesOrOptions?)</h3>
         <ApiTable rows={RENDER_HTML_API} />
         <Snippet
           code={`import {
@@ -1052,44 +948,97 @@ renderReportHtml(markdown, {
         </p>
         <ApiTable rows={THEME_VARS} />
       </section>
+      <ArticleFooter page="api" />
     </DocsShell>
   );
 }
 
-export function App() {
-  const { page, anchor } = useHashRoute();
+function MissingPage() {
+  const tx = useTx();
+  return (
+    <div className="missingPage">
+      <span className="missingCode">404</span>
+      <h1>{tx('找不到这篇文档', 'Page not found')}</h1>
+      <p>{tx('当前地址没有对应的文档。', 'There is no document at this address.')}</p>
+      <code>{window.location.hash || '/'}</code>
+      <div className="missingActions">
+        <button type="button" onClick={openDocSearch}>{tx('搜索文档', 'Search docs')}</button>
+        <a href="#/docs/quickstart">{tx('快速开始', 'Quickstart')}</a>
+        <a href="#/api">{tx('API 参考', 'API reference')}</a>
+        <a href="#/changelog">{tx('更新日志', 'Changelog')}</a>
+      </div>
+    </div>
+  );
+}
 
-  // 页内锚点：等目标页面渲染完再滚动。不用 scrollIntoView——它在 flex + overflow
-  // 嵌套布局里会静默失效（正是 scrollToTocHeading 文档里写过的坑），这里显式算坐标。
-  useEffect(() => {
-    if (!anchor) return;
-    const el = document.getElementById(anchor);
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - 84;
-    window.scrollTo({ top, behavior: 'smooth' });
-  }, [page, anchor]);
+const filingNumber = import.meta.env.VITE_ICP_RECORD?.trim();
 
-  // 切页且无锚点时回到页首
+function Documentation() {
+  const { page, anchor, section } = useHashRoute();
+  const { lang } = useLang();
+  const tx = useTx();
+  const guide = page === 'guide' ? guides.find((item) => item.slug === anchor) : undefined;
+  const missing = page === 'not-found' || (page === 'guide' && !guide);
+  const titles = {
+    home: tx('快速开始', 'Quickstart'), components: tx('组件', 'Components'),
+    demos: tx('交互演示', 'Demos'), api: tx('API 参考', 'API reference'),
+    archive: tx('历史版本', 'Version archive'),
+    changelog: tx('更新日志', 'Changelog'), guide: guide?.title[lang],
+    'not-found': tx('找不到这篇文档', 'Page not found'),
+  };
+
   useEffect(() => {
-    if (!anchor) window.scrollTo(0, 0);
-  }, [page, anchor]);
+    document.title = (missing ? titles['not-found'] : titles[page]) + tx(' · MDKit 文档', ' · MDKit Docs');
+  }, [lang, page, guide, missing]);
+
+  useEffect(() => {
+    const target = section ? document.getElementById(section) : null;
+    if (!target) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [page, anchor, section]);
 
   return (
+    <div className="site">
+      <TopNav active={page} />
+      {missing ? <DocsShell><MissingPage /></DocsShell> : <>
+        {page === 'home' && (
+          <DocsShell toc={<PageToc page="home" items={quickstartSections.map((s) => ({ id: s.id, label: tx(s.label, s.en) }))} />}>
+            <Quickstart />
+            <ArticleFooter page="home" />
+          </DocsShell>
+        )}
+        {page === 'archive' && (
+          <DocsShell toc={<PageToc page="archive" items={archiveSections.map((s) => ({ id: s.id, label: tx(s.label, s.en) }))} />}>
+            <VersionArchive />
+          </DocsShell>
+        )}
+        {page === 'guide' && guide && (
+          <DocsShell toc={<PageToc page="guide" items={guide.sections.map((s) => ({ id: s.id, label: s.title[lang] }))} />}>
+            <GuideArticle slug={guide.slug} />
+            <ArticleFooter page="guide" slug={guide.slug} />
+          </DocsShell>
+        )}
+        {page === 'components' && <ComponentsPage />}
+        {page === 'demos' && <DemosPage />}
+        {page === 'api' && <ApiPage />}
+        {page === 'changelog' && <DocsShell><Changelog /><ArticleFooter page="changelog" /></DocsShell>}
+      </>}
+      {filingNumber && (
+        <footer className="siteFiling" lang="zh-CN">
+          <a href="https://beian.miit.gov.cn/">{filingNumber}</a>
+        </footer>
+      )}
+    </div>
+  );
+}
+
+export function App() {
+  return (
     <LangProvider>
-      <MarkdownLangBridge>
-        <div className="aurora" aria-hidden />
-        <div className="auroraGrain" aria-hidden />
-        <div className="site">
-          <TopNav active={page} />
-          <div className={page === 'home' ? 'page homePage' : 'page docsPage'}>
-            {page === 'home' && <HomePage />}
-            {page === 'components' && <ComponentsPage />}
-            {page === 'demos' && <DemosPage />}
-            {page === 'api' && <ApiPage />}
-            <SiteFooter />
-          </div>
-        </div>
-      </MarkdownLangBridge>
+      <MarkdownLangBridge><Documentation /></MarkdownLangBridge>
     </LangProvider>
   );
 }

@@ -1,4 +1,4 @@
-export type PageId = 'home' | 'components' | 'demos' | 'api';
+export type PageId = 'home' | 'components' | 'demos' | 'api' | 'guide' | 'changelog' | 'archive' | 'not-found';
 
 export interface NavItem {
   id: string;
@@ -11,19 +11,13 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-export const TOP_NAV: { id: PageId; label: string; href: string }[] = [
-  { id: 'home', label: 'Home', href: '#/' },
-  { id: 'components', label: 'Components', href: '#/components' },
-  { id: 'demos', label: 'Demo', href: '#/demos' },
-  { id: 'api', label: 'API', href: '#/api' },
-];
-
 export const COMPONENT_NAV: NavGroup[] = [
   {
     title: 'Editing',
     items: [
       { id: 'editor', label: 'MarkdownWysiwygEditor', href: '#/components?editor' },
       { id: 'toolbar', label: 'EditorToolbar', href: '#/components?toolbar' },
+      { id: 'link-popover', label: 'LinkPopover', href: '#/components?link-popover' },
       { id: 'find', label: 'Find & replace', href: '#/components?find' },
       { id: 'history', label: 'Version history', href: '#/components?history' },
       { id: 'i18n', label: 'Internationalization', href: '#/components?i18n' },
@@ -260,17 +254,6 @@ export const MATH_LABELS_API: ApiRow[] = [
   { name: 'mathCancel', desc: 'Unused in UI (Escape / click outside still cancels)', type: 'string', defaultVal: 'Cancel' },
   { name: 'mathNewInline', desc: 'Empty inline insert chip (before the first LaTeX character)', type: 'string', defaultVal: 'New equation' },
   { name: 'mathNewBlock', desc: 'Empty block insert hint bar (before the first LaTeX character)', type: 'string', defaultVal: 'Add a TeX equation' },
-];
-
-export const PACKAGE_FEATURES = [
-  { icon: '📝', title: 'Markdown in/out', body: 'Author and export as Markdown. getHTML() and getJSON() available too.' },
-  { icon: '🎨', title: 'Opinionated UI', body: 'Toolbar, color palette, code blocks, TOC — styled out of the box, zero UI framework.' },
-  { icon: '👁', title: 'Editor + Preview + SSR', body: 'Client editor, live preview, and server-side renderReportHtml for SEO pages.' },
-  { icon: '🔗', title: 'Stable TOC anchors', body: 'Shared slug logic between editor, preview, and published reader.' },
-  { icon: '🎯', title: 'Themeable', body: 'All colors and fonts exposed as --tmr-* CSS variables.' },
-  { icon: '📎', title: 'Citation pills', body: 'Parse [^n] into mid-line circular markers; hosts supply sources + optional Popover.' },
-  { icon: '∑', title: 'KaTeX equations', body: 'Toolbar insert; click to edit in place. Markdown uses $$; single $ is always a dollar sign.' },
-  { icon: '📊', title: 'Charts', body: 'Chart.js via HTML comment + GFM table. SSR placeholder + client hydrate.' },
 ];
 
 /** 首页示例用的脚注。编辑器、预览、服务端渲染共用，圆标才对得上。 */

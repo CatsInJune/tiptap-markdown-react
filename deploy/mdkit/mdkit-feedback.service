@@ -1,0 +1,18 @@
+[Unit]
+Description=Store anonymous MDKit documentation feedback
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=mdkit-feedback
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/mdkit/feedback.py serve --db /var/lib/mdkit-feedback/feedback.sqlite3 --port 8765
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

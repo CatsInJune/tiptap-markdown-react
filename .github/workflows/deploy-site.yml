@@ -46,6 +46,7 @@ jobs:
         env:
           # Pages 托管在 /<repo>/ 子路径下；Vercel 部署不设此变量，仍是根路径。
           SITE_BASE: /tiptap-markdown-react/
+          VITE_DOC_FEEDBACK_URL: ${{ vars.PAGES_DOC_FEEDBACK_URL }}
 
       - uses: actions/configure-pages@v6
 

@@ -1,0 +1,128 @@
+.guide-article, .release-article {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+.guide-header { margin-bottom: 32px; }
+.guide-header h1 {
+  margin: 0 0 13px;
+  font: 750 clamp(30px, 4.1vw, 45px)/1.18 var(--display);
+  letter-spacing: -.047em;
+}
+.guide-header p, .guide-article section p, .guide-article li, .release-card p, .release-card aside {
+  line-height: 1.8;
+  color: var(--muted);
+}
+.guide-header p { margin: 0; font-size: 16px; }
+.guide-article section { margin: 30px 0; }
+.guide-article h2, .release-entry { scroll-margin-top: 86px; }
+.guide-article h2 {
+  font: 700 clamp(20px, 2.1vw, 27px)/1.35 var(--display);
+  letter-spacing: -.035em;
+  margin: 0 0 10px;
+}
+.guide-article section p, .guide-article li { font-size: 15px; }
+.guide-article section p { margin: 10px 0 14px; }
+.guide-article ol { padding-inline-start: 1.65em; }
+.guide-article li { margin: 6px 0; }
+.guide-article li::marker { color: var(--accent); font-weight: 700; }
+.guide-tip {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--accent-wash);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.guide-tip strong { display: block; margin-bottom: 3px; }
+.guide-table { margin: 16px 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+.guide-table table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+.guide-table th, .guide-table td { text-align: start; vertical-align: top; padding: 9px 13px; }
+.guide-table th { background: var(--rail); }
+.guide-table td { border-top: 1px solid var(--border); }
+.guide-article a, .release-card a { color: var(--accent); text-underline-offset: 3px; }
+.guide-article :is(p, li, td) code {
+  font: .88em/1.5 var(--mono);
+  color: var(--ink);
+  background: var(--rail);
+  padding: .13em .28em;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.guide-code {
+  overflow: hidden;
+  border: 1px solid #343641;
+  border-radius: 10px;
+  margin: 14px 0;
+  background: #1c1e26;
+  color: #edf0f4;
+}
+.guide-code-head {
+  min-height: 41px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: #242630;
+  border-bottom: 1px solid #3c3e49;
+}
+.guide-code-head span { font: 600 12px/1.2 var(--mono); color: #c3f53c; }
+.guide-code-head button {
+  cursor: pointer;
+  font: 500 12px/1.4 var(--sans);
+  padding: 5px 9px;
+  border-radius: 5px;
+  border: 1px solid #4d505d;
+  background: transparent;
+  color: #e3e4ef;
+}
+.guide-code-head button:hover { background: #343743; }
+.guide-code pre { overflow-x: auto; margin: 0; padding: 15px 17px 18px; }
+.guide-code pre code { font: 13px/1.75 var(--mono); color: inherit; }
+.release-filters, .release-kinds { display: flex; gap: 7px; flex-wrap: wrap; }
+.release-filters { padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+.release-filters button {
+  padding: 6px 13px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 600 13px/1.5 var(--sans);
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.release-filters button[aria-pressed='true'] { color: var(--surface); border-color: var(--ink); background: var(--ink); }
+.release-timeline { margin-top: 25px; }
+.release-entry {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 15px;
+  padding: 0 0 16px;
+  position: relative;
+}
+.release-entry::before { content: ''; position: absolute; top: 34px; left: 8px; bottom: -4px; width: 1px; background: var(--border); }
+.release-entry:last-child::before { display: none; }
+.release-version { padding-top: 6px; font: 650 13px/1.4 var(--mono); color: var(--accent); }
+.release-card { padding: 18px 20px; border: 1px solid var(--border); border-radius: 10px; }
+.release-kinds span {
+  color: var(--muted);
+  background: var(--rail);
+  padding: 3px 7px;
+  border-radius: 4px;
+  font: 600 11px/1.4 var(--sans);
+}
+.release-kinds .release-latest { background: #c3f53c; color: #233200; }
+.release-card h2 { font: 700 clamp(17px, 2vw, 21px)/1.4 var(--display); margin: 12px 0 6px; letter-spacing: -.025em; }
+.release-card p, .release-card aside { font-size: 14px; margin: 8px 0 12px; }
+.release-card aside { border-inline-start: 3px solid #d99512; background: var(--rail); padding: 8px 12px; }
+.release-card aside strong { display: block; color: var(--ink); }
+.release-card a { font-size: 13px; font-weight: 600; }
+@media (max-width: 600px) {
+  .guide-header { margin-bottom: 24px; }
+  .release-entry { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .release-entry::before { display: none; }
+  .release-card { padding: 15px; }
+  .guide-code pre { padding: 12px; }
+}

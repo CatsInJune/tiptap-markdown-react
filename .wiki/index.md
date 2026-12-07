@@ -4,7 +4,7 @@
 
 **项目**：Markdown 优先的所见即所得编辑器 + 阅读器套件（Tiptap v3），Markdown 进 / Markdown 出，编辑器 + 客户端预览 + 服务端渲染三端一致。
 **版本节奏**：高频小版本发布（见 `.wiki/decisions.md` 与 GitHub Wiki 的 Changelog）。
-**最后更新**：2026-11-11
+**最后更新**：2026-12-08
 
 ## 页面索引
 
@@ -15,11 +15,18 @@
 | [decisions.md](decisions.md) | 架构决策记录（为什么 `$` 是货币符、为什么没有合并单元格……） | 想改某个「看起来不合理」的行为前，先确认它是决策不是缺陷 |
 | [perf-backlog.md](perf-backlog.md) | 性能实测档案（10–50 万字前后对比）、剩余瓶颈归因、候选优化 | 做性能工作前 |
 
+## MDKit 文档站
+
+[中文快速开始](https://mdkit.cn/#/docs/quickstart)是文档站入口。指南源文件位于 [site/src/content/docs](../site/src/content/docs)，组件、演示和 API 页面由 [App.tsx](../site/src/App.tsx) 组织。文档站目前固定显示中文，编辑器库仍支持由宿主设置语言。
+
+启用匿名评价后，读者可投票、改选或补充改进意见。维护者可按[文档评价指南](../deploy/mdkit/feedback.md)查看每篇文档的票数和留言。正式站的构建、发布和线上版本核对见[生产发布说明](../AGENTS.md#mdkitcn-生产发布)。
+
 ## 外部文档分工
 
 | 载体 | 受众 | 内容 |
 | --- | --- | --- |
 | README | npm 用户（英文） | 安装、上手、完整 props/API 表 |
+| [MDKit 文档站](https://mdkit.cn/) | 编辑器使用者（中文） | 集成指南、可运行示例和 API 参考 |
 | GitHub Wiki | 库的使用者（中文） | 往返规则、架构讲解、性能基准数据、设计决策的用户视角、Changelog、发版流程 |
 | `.wiki/`（本目录） | 本仓库的 AI agent 与开发者（中文） | 代码地图、工程约束、坑清单、内部待办 |
 

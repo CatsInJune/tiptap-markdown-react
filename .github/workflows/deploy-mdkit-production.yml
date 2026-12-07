@@ -115,6 +115,7 @@ jobs:
         env:
           SITE_BASE: /
           VITE_ICP_RECORD: 豫ICP备2026063315号-1
+          VITE_DOC_FEEDBACK_URL: ${{ vars.MDKIT_DOC_FEEDBACK_URL }}
         run: |
           npm ci
           npm run build
