@@ -33,6 +33,8 @@ ARCHIVE_LIMIT = 40 * 1024 * 1024
 CONTENT_LIMIT = 160 * 1024 * 1024
 MEMBER_LIMIT = 10000
 TIMEOUT = 15
+ASSET_TIMEOUT = 30
+ASSET_ATTEMPTS = 4
 RELEASE_ID = re.compile(r"mdkit-[0-9]{1,24}-[0-9]{1,12}")
 REQUEST_ID = re.compile(r"[0-9]{1,24}-[0-9]{1,12}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -65,29 +67,88 @@ def log(message):
     print(f"mdkit-pull: {message}", flush=True)
 
 
-def fetch(url, limit, output=None, headers=None):
-    headers = {
+def github_request(url, **headers):
+    return Request(url, headers={
         "User-Agent": "mdkit-production-pull",
         "Cache-Control": "no-cache",
-        **(headers or {}),
-    }
-    request = Request(url, headers=headers)
-    with opener.open(request, timeout=TIMEOUT) as response:
-        if output is None:
-            data = response.read(limit + 1)
-            if len(data) > limit:
-                raise Rejected("HTTP response exceeded the allowed size")
-            return data
-        received = 0
-        digest = hashlib.sha256()
-        with output.open("xb") as destination:
-            while chunk := response.read(65536):
-                received += len(chunk)
-                if received > limit:
-                    raise Rejected("release archive exceeded the allowed size")
-                digest.update(chunk)
-                destination.write(chunk)
-        return digest.hexdigest()
+        **headers,
+    })
+
+
+def fetch(url, limit):
+    with opener.open(github_request(url), timeout=TIMEOUT) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise Rejected("HTTP response exceeded the allowed size")
+    return data
+
+
+def asset_span(response, offset, known_total):
+    content_type = response.headers.get("Content-Type", "").split(";")[0]
+    if content_type.endswith(("json", "+json")):
+        raise OSError("GitHub returned release metadata instead of the asset")
+    length = response.headers.get("Content-Length")
+    if length is not None and not re.fullmatch(r"[0-9]+", length):
+        raise OSError("invalid asset length")
+    length = int(length) if length is not None else None
+    if response.status == 200:
+        start, end, total = 0, length, length
+    elif response.status == 206:
+        span = re.fullmatch(r"bytes ([0-9]+)-([0-9]+)/([0-9]+)", response.headers.get("Content-Range", ""))
+        if span is None:
+            raise OSError("invalid asset Content-Range")
+        start, last, total = map(int, span.groups())
+        end = last + 1
+        if start != offset or not start < end <= total or (length is not None and length != end - start):
+            raise OSError("asset response did not match the requested range")
+    else:
+        raise OSError(f"unexpected asset HTTP status {response.status}")
+    if known_total is not None and total is not None and total != known_total:
+        raise OSError("asset size changed while resuming")
+    if total is not None and total > ARCHIVE_LIMIT:
+        raise Rejected("release archive exceeded the allowed size")
+    return start, end, total
+
+
+def download_archive(asset_id, archive):
+    url = f"{RELEASE_API}/{asset_id}"
+    total = None
+    archive.touch(exist_ok=False)
+    for attempt in range(1, ASSET_ATTEMPTS + 1):
+        offset = archive.stat().st_size
+        headers = {
+            "Accept": "application/octet-stream",
+            "Accept-Encoding": "identity",
+            "X-GitHub-Api-Version": "2026-03-10",
+        }
+        if offset:
+            headers["Range"] = f"bytes={offset}-"
+        try:
+            with opener.open(github_request(url, **headers), timeout=ASSET_TIMEOUT) as response:
+                start, end, length = asset_span(response, offset, total)
+                total = length if length is not None else total
+                received = start
+                # A full response means the server ignored Range. Start the file over.
+                with archive.open("ab" if start else "wb") as destination:
+                    while chunk := response.read1(65536):
+                        received += len(chunk)
+                        if received > ARCHIVE_LIMIT:
+                            raise Rejected("release archive exceeded the allowed size")
+                        if end is not None and received > end:
+                            raise OSError("asset response exceeded its declared range")
+                        destination.write(chunk)
+                if total is None or received == total:
+                    break
+                raise OSError("asset transfer ended early")
+        except (OSError, http.client.HTTPException):
+            if attempt == ASSET_ATTEMPTS:
+                raise OSError("release asset download failed after retries") from None
+            log(f"release asset interrupted after {archive.stat().st_size} bytes; retrying")
+    digest = hashlib.sha256()
+    with archive.open("rb") as source:
+        while chunk := source.read(65536):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def read_json(data):
@@ -174,9 +235,7 @@ def extract_archive(archive, directory):
 
 
 def stage_release(manifest, directory, archive):
-    url = f"{RELEASE_API}/{manifest['asset_id']}"
-    headers = {"Accept": "application/octet-stream", "X-GitHub-Api-Version": "2026-03-10"}
-    if fetch(url, ARCHIVE_LIMIT, archive, headers) != manifest["sha256"]:
+    if download_archive(manifest["asset_id"], archive) != manifest["sha256"]:
         raise Rejected("release archive SHA-256 mismatch")
     extract_archive(archive, directory)
     release_files(directory, manifest)
