@@ -12,22 +12,27 @@ import { EN_STRINGS, ZH_STRINGS } from './strings';
 
 /**
  * 站点自身的语言状态。编辑器组件用同一个 `locale`。
- * 默认中文，localStorage 持久化，<html lang> 随之更新。
+ * 文档站暂时仅展示中文。重新开放语言切换时才读取浏览器保存的偏好。
  *
  * 翻译走「字典 + 优雅回退」：英文原文即 key（数据文件零改动），
  * ZH_STRINGS 缺 key 时原样回退英文；站点里原本就是中文的少量字符串
  * 由 EN_STRINGS 反向映射。
  */
 const STORAGE_KEY = 'site-lang';
+const enableLanguageSwitch = false;
 
 interface LangState {
   lang: LocaleCode;
-  setLang: (lang: LocaleCode) => void;
+  setLang?: (lang: LocaleCode) => void;
 }
 
-const LangContext = createContext<LangState>({ lang: 'zh', setLang: () => {} });
+const LangContext = createContext<LangState>({ lang: 'zh' });
 
 export function LangProvider({ children }: { children: ReactNode }) {
+  return enableLanguageSwitch ? <LanguagePreferences>{children}</LanguagePreferences> : <>{children}</>;
+}
+
+function LanguagePreferences({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<LocaleCode>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -72,11 +77,13 @@ export function useTx(): (zh: string, en: string) => string {
 /** 顶栏的中 / EN 切换按钮。 */
 export function LangToggle() {
   const { lang, setLang } = useLang();
+  if (!setLang) return null;
   return (
     <div className="langToggle" role="group" aria-label="Language">
       <button
         type="button"
         className={lang === 'zh' ? 'langOption active' : 'langOption'}
+        aria-pressed={lang === 'zh'}
         onClick={() => setLang('zh')}
       >
         中
@@ -84,6 +91,7 @@ export function LangToggle() {
       <button
         type="button"
         className={lang === 'en' ? 'langOption active' : 'langOption'}
+        aria-pressed={lang === 'en'}
         onClick={() => setLang('en')}
       >
         EN

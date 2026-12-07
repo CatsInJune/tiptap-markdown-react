@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "vibefather": {
+      "source": "vibefather.ai",
+      "sourceType": "well-known",
+      "computedHash": "c028878648da7ba739c689de1b301a043b19bad5de0db67d8dfae6431924ac2c"
+    }
+  }
+}

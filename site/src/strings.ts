@@ -13,7 +13,7 @@ export const ZH_STRINGS: Record<string, string> = {
   Reading: '阅读',
   Navigation: '导航',
   Theming: '主题',
-  'The toolbar&#39;s link button opens a small popover: type an address, apply it, open it in a new window, or remove the link. Opening it with the caret inside a link prefills that link&#39;s href — editing a URL no longer means deleting and re-adding it. The logic follows the official link-popover component (MIT); the chrome is this library&#39;s own, themed with --tmr-*. It replaces window.prompt, which could not be edited, could tell you nothing about a rejected address, and is unavailable in Electron and some WebViews.':
+  "The toolbar's link button opens a small popover: type an address, apply it, open it in a new window, or remove the link. Opening it with the caret inside a link prefills that link's href — editing a URL no longer means deleting and re-adding it. The logic follows the official link-popover component (MIT); the chrome is this library's own, themed with --tmr-*. It replaces window.prompt, which could not be edited, could tell you nothing about a rejected address, and is unavailable in Electron and some WebViews.":
     '工具栏的链接按钮打开一个小浮层：输地址、应用、在新窗口打开、或移除链接。光标在链接里打开时会把它的 href 预填进去——改地址不必再「先删后加」。逻辑照官方 link-popover 组件（MIT）搬，外壳是本库自绘、走 --tmr-* 主题。它替换了 window.prompt：那个既不能编辑已有链接，地址被拒时也毫无反馈，而且在 Electron 与部分 WebView 里根本不可用。',
   'Prefills the current href when the caret is inside a link': '光标在链接里时预填当前 href',
   'Changes apply to the whole link (extendMarkRange), not just the caret segment': '改动作用于整条链接（extendMarkRange），而不是光标那一段',
@@ -26,6 +26,17 @@ export const ZH_STRINGS: Record<string, string> = {
   'Link button in the toolbar': '工具栏里的链接按钮',
   'Put the caret inside a link and click the link icon — the address is prefilled and the whole link is retargeted.': '把光标放进一条链接再点链接图标——地址会被预填，改的是整条链接。',
   'Tiptap Editor instance (required)': 'Tiptap Editor 实例（必传）',
+  'Tiptap Editor instance': 'Tiptap 编辑器实例',
+  'Editor/Preview NodeView slot: ({ index, attrs, defaultDom }) => ReactNode':
+    '编辑器与预览组件的 NodeView 插槽，签名为 ({ index, attrs, defaultDom }) => ReactNode',
+  'Official ImageUploadNode-style upload: the toolbar image button inserts a drop/click placeholder block; progress shows in place and the block is replaced by the image when done. upload is required. Init-only':
+    '点击工具栏的图片按钮可插入上传区，支持拖放或点选文件。上传区显示进度，完成后显示图片。必须提供 upload，仅在初始化时读取。',
+  'Resizable images (official extension-image resize): hover the image, drag a side handle (80px min; max follows the content width by default). Size lands in width/height attrs and round-trips as <img …> in markdown. false disables; object passes official config. Init-only':
+    '悬停图片后拖动侧边手柄可调整尺寸，最小为 80px，默认最大宽度随正文。尺寸写入 width 和 height 属性，并以 <img …> 保存到 Markdown。传 false 可关闭，传对象可设置官方扩展参数。仅在初始化时读取。',
+  'Image resize, alignment & captions — round-trip as HTML in Markdown':
+    '调整图片尺寸、对齐方式或图注，导出 Markdown 时以 HTML 保存。',
+  'Paragraph alignment, indent & line height — round-trip as <p style> in Markdown':
+    '设置段落对齐、缩进和行高，导出 Markdown 时保存在 <p style> 中。',
   'Your own trigger element — Radix asChild takes over its click / ref / aria': '宿主自己的触发器元素——Radix 的 asChild 会接管它的点击 / ref / aria',
   'Extra class / inline style on the panel (placement stays with Radix)': '面板上的附加 class / 内联样式（落点仍由 Radix 决定）',
   'Normalise and apply an address over the whole link / selection. false = the editor rejected it': '规范化地址并套到整条链接 / 选区上。返回 false = 编辑器拒了',
@@ -40,6 +51,10 @@ export const ZH_STRINGS: Record<string, string> = {
   Internationalization: '国际化',
   'Comment Anchors': '评论锚点',
   'Citations [^n]': '引用标注 [^n]',
+  'Paste / Drop / Import Markdown': '粘贴、拖放与导入 Markdown',
+  'The image button inserts an upload block — drop a file on it or click to pick; this demo reads files as data URLs and fakes progress (no backend).':
+    '点击图片按钮插入上传区，可以拖入文件或点击选择。示例在浏览器中将文件读取为数据 URL，并模拟上传进度。',
+  'Client preview': '客户端预览',
   'Paste / Drop / Import': '粘贴 / 拖放 / 导入',
   'Toolbar + Image': '工具栏 + 图片',
   'Code Block': '代码块',
@@ -147,9 +162,9 @@ export const ZH_STRINGS: Record<string, string> = {
   'Toolbar, TOC, find bar, code blocks, charts and hover tools switch live': '工具栏、目录、查找条、代码块、图表和悬停控件即时切换',
   'No per-component locale or label objects': '不再按组件传 locale 或文案对象',
   'Comment popover body stays host-owned': '评论浮层正文仍归宿主',
-  'Chinese ⇄ English': '中文 ⇄ English',
-  'The header 中 / EN switch drives this editor, the toolbar and the TOC. Unsaved edits stay.':
-    '顶栏的「中 / EN」驱动这里的编辑器、工具栏和目录。未保存的编辑还在。',
+  'Chinese editor interface': '编辑器的中文界面',
+  'Open a toolbar menu or the find bar to see the labels supplied by the Chinese locale.':
+    '打开工具栏菜单或查找条，查看中文语言包提供的按钮和提示。',
 
   'Styled formatting toolbar. Button visibility comes from groups and hidden. The default list has no image, search, or history button.':
     '带样式的格式化工具栏。按钮显隐由 groups 和 hidden 决定。默认清单里没有图片、搜索和历史按钮。',
@@ -516,8 +531,8 @@ export const ZH_STRINGS: Record<string, string> = {
 
 /** 站点里原本写死的中文 → 英文（EN 模式下反向翻译）。 */
 export const EN_STRINGS: Record<string, string> = {
-  '🚀 代码演示': '🚀 Live demo',
-  '📖 API 参考': '📖 API reference',
+  '代码演示': 'Live demo',
+  'API 参考': 'API reference',
   'Ref 方法': 'Ref methods',
   'Props 说明': 'Props notes',
   属性: 'Prop',

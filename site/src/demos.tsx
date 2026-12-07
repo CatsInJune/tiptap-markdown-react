@@ -32,7 +32,7 @@ import {
   MATH_MD,
   PREVIEW_MD,
 } from './site-data';
-import { useLang, useTx } from './lang';
+import { useTx } from './lang';
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -77,6 +77,7 @@ function demoToolbarGroups(extra: { image?: boolean; search?: boolean } = {}): T
 
 /** 完整编辑器 + 工具栏 */
 export function EditorDemo({ initial = DEMO_MD }: { initial?: string }) {
+  const tx = useTx();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [findOpen, setFindOpen] = useState(false);
   const editorRef = useRef<MarkdownWysiwygEditorHandle>(null);
@@ -95,7 +96,7 @@ export function EditorDemo({ initial = DEMO_MD }: { initial?: string }) {
         <MarkdownWysiwygEditor
           ref={editorRef}
           initialMarkdown={initial}
-          placeholder="Write something…"
+          placeholder={tx('写点什么…', 'Write something…')}
           // 图片上传配置挂在编辑器上（官方 ImageUploadNode 同款交互）：工具栏图片按钮
           // → 文档里出现拖拽 / 点选占位块 → 进度就地显示 → 成功就地换图
           imageUpload={{ upload: demoImageUpload }}
@@ -109,11 +110,12 @@ export function EditorDemo({ initial = DEMO_MD }: { initial?: string }) {
 
 /** 仅编辑器，无工具栏 */
 export function EditorOnlyDemo() {
+  const tx = useTx();
   return (
     <div className="editorDemoBody compact">
       <MarkdownWysiwygEditor
         initialMarkdown="# Minimal editor\n\nNo toolbar — just the editor surface."
-        placeholder="Type here…"
+        placeholder={tx('在这里输入…', 'Type here…')}
       />
     </div>
   );
@@ -167,6 +169,7 @@ const COMMENT_SAMPLE_COMMENTS: CommentRef[] = [
  * 只读态（MarkdownPreview）不渲染任何评论。
  */
 export function CommentAnchorDemo() {
+  const tx = useTx();
   const editorRef = useRef<MarkdownWysiwygEditorHandle>(null);
   const [active, setActive] = useState<string | null>(null);
   const [readonly, setReadonly] = useState(false);
@@ -192,7 +195,7 @@ export function CommentAnchorDemo() {
               setPopover(null);
             }}
           />
-          Read-only ({readonly ? 'same component, comments off' : 'edit mode'})
+          {readonly ? tx('只读模式（隐藏批注）', 'Read-only (comments hidden)') : tx('只读模式', 'Read-only')}
         </label>
         <MarkdownWysiwygEditor
           ref={editorRef}
@@ -219,7 +222,7 @@ export function CommentAnchorDemo() {
           fontSize: 13,
         }}
       >
-        <div style={{ fontWeight: 600, marginBottom: 8 }}>Comments</div>
+        <div style={{ fontWeight: 600, marginBottom: 8 }}>{tx('批注', 'Comments')}</div>
         {COMMENT_SAMPLE_COMMENTS.map((c) => (
           <button
             key={c.commentId}
@@ -248,7 +251,7 @@ export function CommentAnchorDemo() {
           onClick={() => editorRef.current?.nextComment('next')}
           style={{ marginTop: 4 }}
         >
-          Next comment
+          {tx('下一条批注', 'Next comment')}
         </button>
       </aside>
 
@@ -266,7 +269,7 @@ export function CommentAnchorDemo() {
                 {byId.get(popover.commentId)!.body}
               </div>
               <button type="button" onClick={() => setPopover(null)}>
-                Close
+                {tx('关闭', 'Close')}
               </button>
             </div>
           )}
@@ -278,6 +281,7 @@ export function CommentAnchorDemo() {
 
 /** Markdown 摄入:粘贴 / 拖拽 .md / 工具栏导入 */
 export function MarkdownIngestDemo() {
+  const tx = useTx();
   const [editor, setEditor] = useState<Editor | null>(null);
   return (
     <div className="editorDemo">
@@ -285,7 +289,7 @@ export function MarkdownIngestDemo() {
       <div className="editorDemoBody">
         <MarkdownWysiwygEditor
           initialMarkdown={INGEST_MD}
-          placeholder="Paste markdown or drop a .md file…"
+          placeholder={tx('粘贴 Markdown，或拖入 .md 文件…', 'Paste markdown or drop a .md file…')}
           onEditorReady={setEditor}
         />
       </div>
@@ -306,6 +310,7 @@ export function CodeBlockDemo() {
 
 /** 公式：工具栏插入 + 点击原地编辑；金额保持文本 */
 export function MathDemo() {
+  const tx = useTx();
   const [editor, setEditor] = useState<Editor | null>(null);
   return (
     <div className="editorDemo">
@@ -313,7 +318,7 @@ export function MathDemo() {
       <div className="editorDemoBody">
         <MarkdownWysiwygEditor
           initialMarkdown={MATH_MD}
-          placeholder="Insert an equation from More…"
+          placeholder={tx('从「更多」菜单插入公式…', 'Insert an equation from More…')}
           onEditorReady={setEditor}
         />
       </div>
@@ -333,6 +338,7 @@ export function MathSsrDemo() {
 
 /** 图表：注释 + 表；点击编辑 JSON/表；多 config Tab */
 export function ChartDemo() {
+  const tx = useTx();
   const [editor, setEditor] = useState<Editor | null>(null);
   return (
     <div className="editorDemo">
@@ -340,7 +346,7 @@ export function ChartDemo() {
       <div className="editorDemoBody">
         <MarkdownWysiwygEditor
           initialMarkdown={CHART_MD}
-          placeholder="Charts from <!-- config --> + table…"
+          placeholder={tx('输入图表配置注释和表格…', 'Charts from <!-- config --> + table…')}
           onEditorReady={setEditor}
         />
       </div>
@@ -397,6 +403,7 @@ export function PreviewDemo({ markdown = PREVIEW_MD }: { markdown?: string }) {
 
 /** 脚注圆标：库渲 pill，消费方用 renderCitation 挂 Popover */
 export function CitationDemo() {
+  const tx = useTx();
   const renderCitation: RenderCitation = useCallback(({ index, defaultDom }) => {
     const source = CITATION_SOURCES.find((s) => s.index === index);
     if (!source?.excerpt) return defaultDom;
@@ -413,7 +420,7 @@ export function CitationDemo() {
             sideOffset={8}
             className="citationPopover"
           >
-            <div className="citationPopoverTitle">Original excerpt</div>
+            <div className="citationPopoverTitle">{tx('原文摘录', 'Original excerpt')}</div>
             <div className="citationPopoverBody">{source.excerpt}</div>
             {source.url && (
               <>
@@ -424,7 +431,7 @@ export function CitationDemo() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  View source
+                  {tx('查看来源', 'View source')}
                 </a>
               </>
             )}
@@ -433,7 +440,7 @@ export function CitationDemo() {
         </Popover.Portal>
       </Popover.Root>
     );
-  }, []);
+  }, [tx]);
 
   return (
     <div className="previewDemo">
@@ -448,6 +455,7 @@ export function CitationDemo() {
 
 /** SSR HTML + CitationInteractive：仅 click，宿主管 Popover */
 export function CitationSsrDemo() {
+  const tx = useTx();
   const html = useMemo(
     () =>
       renderReportHtml(CITATION_MD, { sources: CITATION_SOURCES }).html,
@@ -489,7 +497,7 @@ export function CitationSsrDemo() {
           }}
           role="dialog"
         >
-          <div className="citationPopoverTitle">Original excerpt</div>
+          <div className="citationPopoverTitle">{tx('原文摘录', 'Original excerpt')}</div>
           <div className="citationPopoverBody">{source.excerpt}</div>
           {source.url && (
             <>
@@ -501,7 +509,7 @@ export function CitationSsrDemo() {
                 rel="noreferrer"
                 onClick={() => setActive(null)}
               >
-                View source
+                {tx('查看来源', 'View source')}
               </a>
             </>
           )}
@@ -510,7 +518,7 @@ export function CitationSsrDemo() {
             className="citationPopoverClose"
             onClick={() => setActive(null)}
           >
-            Close
+            {tx('关闭', 'Close')}
           </button>
         </div>
       ) : null}
@@ -602,6 +610,7 @@ export function ReportContentDemo() {
 
 /** CSS 变量主题切换 */
 export function ThemeDemo() {
+  const tx = useTx();
   const [accent, setAccent] = useState('#1677ff');
   return (
     <div
@@ -614,7 +623,7 @@ export function ThemeDemo() {
     >
       <div className="themeControls">
         <label>
-          Accent color
+          {tx('强调色', 'Accent color')}
           <input
             type="color"
             value={accent}
@@ -632,7 +641,11 @@ export function ThemeDemo() {
 export function HeroDemo() {
   const tx = useTx();
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [markdown, setMarkdown] = useState(DEMO_MD);
+  const [initialMarkdown] = useState(() => tx(
+    '## 我的第一份文档\n\n在这里修改文字，或从工具栏选择 **加粗** 和 *斜体*。\n\n- 写下一个想法\n- 切换到预览查看排版\n- 打开 Markdown 产物查看源文本',
+    '## My first document\n\nEdit this paragraph, or use the toolbar to try **bold** and *italic* text.\n\n- Write down an idea\n- Open the preview to see the layout\n- Switch to Markdown output to inspect the source',
+  ));
+  const [markdown, setMarkdown] = useState(initialMarkdown);
   const [tab, setTab] = useState<'editor' | 'markdown' | 'reader' | 'ssr'>('editor');
   const [findOpen, setFindOpen] = useState(false);
   const editorRef = useRef<MarkdownWysiwygEditorHandle>(null);
@@ -654,14 +667,13 @@ export function HeroDemo() {
   return (
     <div className="window">
       <div className="windowBar">
-        <span className="dot r" />
-        <span className="dot y" />
-        <span className="dot g" />
-        <span className="windowTitle">tiptap-markdown-react · live</span>
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="2" /><path d="m5 8 2 2-2 2m5 0h4" /></svg>
+        <span className="windowTitle">playground.md</span>
       </div>
       <div className="demoTabs">
         <button
           type="button"
+          aria-pressed={tab === 'editor'}
           className={tab === 'editor' ? 'active' : ''}
           onClick={() => setTab('editor')}
         >
@@ -669,6 +681,7 @@ export function HeroDemo() {
         </button>
         <button
           type="button"
+          aria-pressed={tab === 'reader'}
           className={tab === 'reader' ? 'active' : ''}
           onClick={() => setTab('reader')}
         >
@@ -676,6 +689,7 @@ export function HeroDemo() {
         </button>
         <button
           type="button"
+          aria-pressed={tab === 'ssr'}
           className={tab === 'ssr' ? 'active' : ''}
           onClick={() => setTab('ssr')}
         >
@@ -683,6 +697,7 @@ export function HeroDemo() {
         </button>
         <button
           type="button"
+          aria-pressed={tab === 'markdown'}
           className={tab === 'markdown' ? 'active' : ''}
           onClick={() => setTab('markdown')}
         >
@@ -701,9 +716,10 @@ export function HeroDemo() {
         <div className="demoBody demoBodyEditor">
           <MarkdownWysiwygEditor
             ref={editorRef}
-            initialMarkdown={DEMO_MD}
+            initialMarkdown={initialMarkdown}
+            documentTitle={false}
             sources={DEMO_SOURCES}
-            placeholder="Write something…"
+            placeholder={tx('写点什么…', 'Write something…')}
             toc
             // 图片上传挂在编辑器上（官方 ImageUploadNode 同款）：工具栏按钮 → 拖拽/点选
             // 占位块 → 进度就地显示 → 成功就地换图；占位块不进 Markdown 产物
@@ -789,12 +805,13 @@ export function VersionHistoryDemo() {
 }
 
 export function FindReplaceDemo() {
+  const tx = useTx();
   const ref = useRef<MarkdownWysiwygEditorHandle>(null);
   return (
     <div className="editorDemo">
       <div className="editorDemoBar">
         <button type="button" onClick={() => ref.current?.openFind()}>
-          Open find (or press Cmd/Ctrl+F)
+          {tx('打开查找（或按 Cmd/Ctrl+F）', 'Open find (or press Cmd/Ctrl+F)')}
         </button>
         <span>
           搜「营收」→ 输入框内的计数与正文高亮；替换 / 全部替换；<code>Aa</code> / <code>ab</code>
@@ -821,22 +838,12 @@ const I18N_MD = `# 国际化演示
 \`\`\``;
 
 export function I18nDemo() {
-  const locale = useLang().lang;
-  const tx = useTx();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [findOpen, setFindOpen] = useState(false);
   const editorRef = useRef<MarkdownWysiwygEditorHandle>(null);
 
   return (
     <div className="editorDemo">
-      <div className="editorDemoBar">
-        <span>
-          {tx(
-            `当前站点语言：${locale}。顶栏的「中 / EN」同时切换编辑器、工具栏、目录和查找条，编辑器不重建。`,
-            `Site language: ${locale}. The header 中 / EN switch updates the editor, toolbar, TOC and find bar without remounting.`,
-          )}
-        </span>
-      </div>
       <div className="editorDemoBody">
         {editor && (
           <EditorToolbar

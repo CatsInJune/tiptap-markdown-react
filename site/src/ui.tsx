@@ -1,195 +1,29 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ApiRow, NavGroup, PageId } from './site-data';
-import { TOP_NAV } from './site-data';
-import { LangToggle, useT } from './lang';
-
-export function Reveal({
-  children,
-  className = '',
-  delay = 0,
-}: {
-  children: ReactNode;
-  className?: string;
-  delay?: number;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShown(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.08 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div
-      ref={ref}
-      className={`reveal ${shown ? 'in' : ''} ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
-  );
-}
-
-export function useScrolled(threshold = 8) {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > threshold);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [threshold]);
-  return scrolled;
-}
-
-export interface HashRoute {
-  page: PageId;
-  /** `#/components?editor` 形态里的页内锚点。 */
-  anchor: string | null;
-}
-
-export function useHashRoute(): HashRoute {
-  const [route, setRoute] = useState<HashRoute>(() => parseRoute(window.location.hash));
-  useEffect(() => {
-    const onHash = () => setRoute(parseRoute(window.location.hash));
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, []);
-  return route;
-}
-
-/**
- * hash 即路由：`#/页面?锚点`。页面内锚点必须寄生在路由 hash 上——
- * 若菜单直接写 `#anchor`，hashchange 会把路由解析成 home（整站跳走的 bug）。
- */
-function parseRoute(hash: string): HashRoute {
-  const [path, anchorPart] = hash.replace(/^#/, '').split('?');
-  const anchor = anchorPart?.trim() || null;
-  if (path.startsWith('/components')) return { page: 'components', anchor };
-  if (path.startsWith('/demos')) return { page: 'demos', anchor };
-  if (path.startsWith('/api')) return { page: 'api', anchor };
-  return { page: 'home', anchor };
-}
-
-export function TopNav({ active }: { active: PageId }) {
-  const scrolled = useScrolled();
-  const t = useT();
-  return (
-    <header className={`topNav ${scrolled ? 'scrolled' : ''}`}>
-      <a className="brand" href="#/">
-        <span className="brandMark">M</span>
-        <span className="brandText">tiptap-markdown-react</span>
-      </a>
-      <nav className="topNavLinks">
-        {TOP_NAV.map((item) => (
-          <a
-            key={item.id}
-            className={`topNavLink ${active === item.id ? 'active' : ''}`}
-            href={item.href}
-          >
-            {t(item.label)}
-          </a>
-        ))}
-        <a
-          className="topNavCta"
-          href="https://github.com/CatsInJune/tiptap-markdown-react"
-          target="_blank"
-          rel="noreferrer"
-        >
-          GitHub
-        </a>
-        <LangToggle />
-      </nav>
-    </header>
-  );
-}
-
-export function DocsShell({
-  sidebar,
-  toc,
-  children,
-}: {
-  sidebar?: ReactNode;
-  toc?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className={`docsShell ${sidebar ? '' : 'noSidebar'}`}>
-      {sidebar && <aside className="docsSidebar">{sidebar}</aside>}
-      <main className="docsMain">{children}</main>
-      {toc && <aside className="docsToc">{toc}</aside>}
-    </div>
-  );
-}
-
-export function SideNav({ groups }: { groups: NavGroup[] }) {
-  const t = useT();
-  return (
-    <nav className="sideNav">
-      {groups.map((group) => (
-        <div key={group.title} className="sideNavGroup">
-          <p className="sideNavTitle">{t(group.title)}</p>
-          <ul>
-            {group.items.map((item) => (
-              <li key={item.id}>
-                <a className="sideNavLink" href={item.href}>
-                  {t(item.label)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </nav>
-  );
-}
-
-export function PageToc({
-  page,
-  items,
-}: {
-  page: PageId;
-  items: { id: string; label: string }[];
-}) {
-  const t = useT();
-  return (
-    <nav className="pageToc">
-      <p className="pageTocTitle">{t('On this page')}</p>
-      <ul>
-        {items.map((item) => (
-          <li key={item.id}>
-            {/* 锚点寄生在路由 hash 上，避免把路由顶掉 */}
-            <a href={`#/${page}?${item.id}`}>{t(item.label)}</a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
+import type { ApiRow } from './site-data';
+import { useT, useTx } from './lang';
+export { DocsShell, PageToc, TopNav, openDocSearch, useHashRoute } from './navigation';
+export type { HashRoute } from './navigation';
 
 export function CopyRow({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
+  const tx = useTx();
+  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  async function copy() {
+    clearTimeout(timer.current);
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('copied');
+    } catch {
+      setStatus('error');
+    }
+    timer.current = setTimeout(() => setStatus('idle'), 2000);
+  }
   return (
     <div className="copyRow">
       <code>{text}</code>
-      <button
-        type="button"
-        onClick={() => {
-          navigator.clipboard?.writeText(text);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1400);
-        }}
-      >
-        {copied ? 'Copied' : 'Copy'}
+      <button type="button" onClick={copy} aria-live="polite">
+        {status === 'copied' ? tx('已复制', 'Copied') : status === 'error' ? tx('请手动复制', 'Copy manually') : tx('复制', 'Copy')}
       </button>
     </div>
   );
@@ -203,11 +37,11 @@ export function Snippet({ code }: { code: string }) {
   );
 }
 
-export function ImportRow({ name }: { name: string }) {
+export function ImportRow({ name, source = 'tiptap-markdown-react' }: { name: string; source?: string }) {
   return (
     <div className="importRow">
       <span className="importLabel">import</span>
-      <CopyRow text={`import { ${name} } from 'tiptap-markdown-react';`} />
+      <CopyRow text={`import { ${name} } from '${source}';`} />
     </div>
   );
 }
@@ -250,7 +84,6 @@ export function DemoBlock({
       </div>
       {controls && <div className="demoControls">{controls}</div>}
       <div className="demoCard">
-        <span className="demoWatermark">tiptap-markdown-react</span>
         <div className="demoCardBody">{children}</div>
       </div>
     </div>
@@ -303,6 +136,7 @@ export function ComponentSection({
   title,
   description,
   importName,
+  serverImports,
   features,
   demo,
   api,
@@ -312,7 +146,8 @@ export function ComponentSection({
   id: string;
   title: string;
   description: string;
-  importName: string;
+  importName?: string;
+  serverImports?: string;
   features: string[];
   demo?: ReactNode;
   api: ApiRow[];
@@ -322,9 +157,10 @@ export function ComponentSection({
   const t = useT();
   return (
     <section className="componentSection" id={id}>
-      <h2>{title}</h2>
+      <h2>{t(title)}</h2>
       <p className="componentDesc">{t(description)}</p>
-      <ImportRow name={importName} />
+      {importName && <ImportRow name={importName} />}
+      {serverImports && <ImportRow name={serverImports} source="tiptap-markdown-react/server" />}
       <NpmRow />
       <ul className="featureList">
         {features.map((f) => (
@@ -333,11 +169,11 @@ export function ComponentSection({
       </ul>
       {demo && (
         <>
-          <h3 className="sectionSub">{t('🚀 代码演示')}</h3>
+          <h3 className="sectionSub">{t('代码演示')}</h3>
           {demo}
         </>
       )}
-      <h3 className="sectionSub">{t('📖 API 参考')}</h3>
+      <h3 className="sectionSub">{t('API 参考')}</h3>
       <ApiTable rows={api} />
       {refApi && refApi.length > 0 && (
         <>
@@ -347,27 +183,5 @@ export function ComponentSection({
       )}
       {extra}
     </section>
-  );
-}
-
-export function SiteFooter() {
-  const icpRecord = import.meta.env.VITE_ICP_RECORD?.trim();
-
-  return (
-    <footer className="siteFooter">
-      <span>MIT © CatsInJune</span>
-      <a
-        href="https://github.com/CatsInJune/tiptap-markdown-react"
-        target="_blank"
-        rel="noreferrer"
-      >
-        github.com/CatsInJune/tiptap-markdown-react
-      </a>
-      {icpRecord && (
-        <a className="siteFooterFiling" href="https://beian.miit.gov.cn/" lang="zh-CN">
-          {icpRecord}
-        </a>
-      )}
-    </footer>
   );
 }

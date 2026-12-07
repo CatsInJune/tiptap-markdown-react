@@ -282,3 +282,7 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
+
+## 5. 文档网站模板
+
+文档站改编自 VibeFather 的 [Product Documentation Website](https://vibefather.ai/t/product-documentation-website) 模板，模板提示词和设计文档采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可。本项目调整了页面布局、双语内容和交互示例。
