@@ -1240,6 +1240,14 @@ a {
   color: var(--accent);
 }
 
+.siteFooterFiling {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+}
+
 @media (max-width: 1024px) {
   .docsShell,
   .docsShell.noSidebar {

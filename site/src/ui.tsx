@@ -351,6 +351,8 @@ export function ComponentSection({
 }
 
 export function SiteFooter() {
+  const icpRecord = import.meta.env.VITE_ICP_RECORD?.trim();
+
   return (
     <footer className="siteFooter">
       <span>MIT © CatsInJune</span>
@@ -361,6 +363,11 @@ export function SiteFooter() {
       >
         github.com/CatsInJune/tiptap-markdown-react
       </a>
+      {icpRecord && (
+        <a className="siteFooterFiling" href="https://beian.miit.gov.cn/" lang="zh-CN">
+          {icpRecord}
+        </a>
+      )}
     </footer>
   );
 }
