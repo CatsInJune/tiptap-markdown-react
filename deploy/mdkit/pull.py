@@ -24,7 +24,9 @@ ROOT = Path("/var/www/tiptap-markdown-react")
 HOST = "mdkit.cn"
 REPOSITORY = "CatsInJune/tiptap-markdown-react"
 CHANNEL = f"https://raw.githubusercontent.com/{REPOSITORY}/mdkit-production/production.json"
+CHANNEL_API = f"https://api.github.com/repos/{REPOSITORY}/contents/production.json?ref=mdkit-production"
 RELEASE_API = f"https://api.github.com/repos/{REPOSITORY}/releases/assets"
+API_VERSION = "2026-03-10"
 MARKER = ".mdkit-sha256"
 HEALTHY_MARKER = ".mdkit-healthy"
 INDEX_LIMIT = 1024 * 1024
@@ -75,12 +77,32 @@ def github_request(url, **headers):
     })
 
 
-def fetch(url, limit):
-    with opener.open(github_request(url), timeout=TIMEOUT) as response:
+def fetch(url, limit, **headers):
+    with opener.open(github_request(url, **headers), timeout=TIMEOUT) as response:
         data = response.read(limit + 1)
     if len(data) > limit:
         raise Rejected("HTTP response exceeded the allowed size")
     return data
+
+
+def fetch_channel():
+    try:
+        return fetch(CHANNEL, JSON_LIMIT)
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+    except (OSError, http.client.HTTPException):
+        pass
+
+    try:
+        return fetch(CHANNEL_API, JSON_LIMIT, **{
+            "Accept": "application/vnd.github.raw+json",
+            "X-GitHub-Api-Version": API_VERSION,
+        })
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+        return None
 
 
 def asset_span(response, offset, known_total):
@@ -119,7 +141,7 @@ def download_archive(asset_id, archive):
         headers = {
             "Accept": "application/octet-stream",
             "Accept-Encoding": "identity",
-            "X-GitHub-Api-Version": "2026-03-10",
+            "X-GitHub-Api-Version": API_VERSION,
         }
         if offset:
             headers["Range"] = f"bytes={offset}-"
@@ -430,11 +452,8 @@ def live(root):
             log("another deployment holds the lock")
             return
         recover(root, read_state(root))
-        try:
-            data = fetch(CHANNEL, JSON_LIMIT)
-        except HTTPError as error:
-            if error.code != 404:
-                raise
+        data = fetch_channel()
+        if data is None:
             log("production channel is not published")
             return
         manifest = parse_manifest(data)
@@ -459,7 +478,9 @@ def live(root):
 
 
 def dry_run(manifest_file):
-    data = limited_read(manifest_file, JSON_LIMIT) if manifest_file else fetch(CHANNEL, JSON_LIMIT)
+    data = limited_read(manifest_file, JSON_LIMIT) if manifest_file else fetch_channel()
+    if data is None:
+        raise Rejected("production channel is not published")
     manifest = parse_manifest(data)
     with tempfile.TemporaryDirectory(prefix="mdkit-dry-run-") as staging:
         directory = Path(staging) / "site"

@@ -6,6 +6,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 import pull
 
@@ -116,6 +117,30 @@ class PullTest(unittest.TestCase):
         self.assertEqual(opener.call_args.args[0].get_header("Range"), "bytes=6-")
         self.assertEqual(archive.read_bytes(), b"asset-body")
         self.assertEqual(digest, hashlib.sha256(b"asset-body").hexdigest())
+
+    def test_healthy_channel_uses_raw_github_without_an_api_request(self):
+        with patch.object(pull, "fetch", return_value=b"manifest") as fetch:
+            self.assertEqual(pull.fetch_channel(), b"manifest")
+        fetch.assert_called_once_with(pull.CHANNEL, pull.JSON_LIMIT)
+
+    def test_channel_uses_the_exact_contents_ref_on_timeout_or_raw_404(self):
+        missing = HTTPError(pull.CHANNEL, 404, "not found", {}, None)
+        for failure in (TimeoutError(), missing):
+            with self.subTest(error=type(failure).__name__), patch.object(
+                pull, "fetch", side_effect=[failure, b"manifest"]
+            ) as fetch:
+                self.assertEqual(pull.fetch_channel(), b"manifest")
+            self.assertEqual(fetch.call_count, 2)
+            self.assertEqual(fetch.call_args.args, (pull.CHANNEL_API, pull.JSON_LIMIT))
+            self.assertTrue(pull.CHANNEL_API.endswith("/production.json?ref=mdkit-production"))
+            self.assertEqual(fetch.call_args.kwargs["Accept"], "application/vnd.github.raw+json")
+
+    def test_contents_404_leaves_the_current_release_alone(self):
+        missing = HTTPError(pull.CHANNEL_API, 404, "not found", {}, None)
+        with patch.object(pull, "fetch", side_effect=[TimeoutError(), missing]):
+            pull.live(self.root)
+        self.assertEqual(pull.current_release(self.root), self.previous)
+        self.assertEqual(pull.read_state(self.root), {})
 
     def test_success_reuses_installed_asset_for_explicit_rollback(self):
         first, archive = self.request(101)
