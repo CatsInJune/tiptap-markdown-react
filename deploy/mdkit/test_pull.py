@@ -10,6 +10,25 @@ from unittest.mock import patch
 import pull
 
 
+class AssetResponse:
+    def __init__(self, status, headers, chunks):
+        self.status = status
+        self.headers = headers
+        self.chunks = iter(chunks)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read1(self, size):
+        chunk = next(self.chunks, b"")
+        if isinstance(chunk, Exception):
+            raise chunk
+        return chunk
+
+
 class PullTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -56,18 +75,47 @@ class PullTest(unittest.TestCase):
         }, bundle
 
     def run_pull(self, manifest, archive, healthy=True):
-        def fake_fetch(url, limit, output=None, headers=None):
-            if output is None:
-                self.assertEqual(url, pull.CHANNEL)
-                return json.dumps(manifest).encode()
-            self.assertEqual(url, f"{pull.RELEASE_API}/{manifest['asset_id']}")
-            self.assertEqual(headers["Accept"], "application/octet-stream")
+        def fake_fetch(url, limit):
+            self.assertEqual(url, pull.CHANNEL)
+            return json.dumps(manifest).encode()
+
+        def fake_download(asset_id, output):
+            self.assertEqual(asset_id, manifest["asset_id"])
             self.assertIsNotNone(archive, "an installed release should be reused")
             output.write_bytes(archive)
             return hashlib.sha256(archive).hexdigest()
 
-        with patch.object(pull, "fetch", side_effect=fake_fetch), patch.object(pull, "healthy", return_value=healthy):
+        with patch.object(pull, "fetch", side_effect=fake_fetch), patch.object(
+            pull, "download_archive", side_effect=fake_download
+        ), patch.object(pull, "healthy", return_value=healthy):
             pull.live(self.root)
+
+    def test_asset_timeout_resumes_at_the_last_written_byte(self):
+        archive = self.root / "release.tar.gz"
+        head = AssetResponse(200, {"Content-Length": "10"}, [b"asset-", TimeoutError()])
+        tail = AssetResponse(206, {"Content-Range": "bytes 6-9/10", "Content-Length": "4"}, [b"body"])
+        with patch.object(pull.opener, "open", side_effect=[head, tail]) as opener:
+            digest = pull.download_archive(123, archive)
+
+        initial, resumed = [call.args[0] for call in opener.call_args_list]
+        self.assertEqual(initial.full_url, f"{pull.RELEASE_API}/123")
+        self.assertEqual(initial.get_header("Accept"), "application/octet-stream")
+        self.assertIsNone(initial.get_header("Range"))
+        self.assertEqual(resumed.get_header("Range"), "bytes=6-")
+        self.assertEqual(archive.read_bytes(), b"asset-body")
+        self.assertEqual(digest, hashlib.sha256(b"asset-body").hexdigest())
+
+    def test_invalid_asset_range_is_discarded_and_a_full_response_restarts(self):
+        archive = self.root / "release.tar.gz"
+        head = AssetResponse(200, {"Content-Length": "10"}, [b"asset-", TimeoutError()])
+        wrong_range = AssetResponse(206, {"Content-Range": "bytes 7-9/10"}, [b"bad"])
+        full = AssetResponse(200, {"Content-Length": "10"}, [b"asset-body"])
+        with patch.object(pull.opener, "open", side_effect=[head, wrong_range, full]) as opener:
+            digest = pull.download_archive(123, archive)
+
+        self.assertEqual(opener.call_args.args[0].get_header("Range"), "bytes=6-")
+        self.assertEqual(archive.read_bytes(), b"asset-body")
+        self.assertEqual(digest, hashlib.sha256(b"asset-body").hexdigest())
 
     def test_success_reuses_installed_asset_for_explicit_rollback(self):
         first, archive = self.request(101)
