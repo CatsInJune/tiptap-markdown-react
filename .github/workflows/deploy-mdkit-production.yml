@@ -165,7 +165,6 @@ jobs:
 
   verify:
     needs: [validate, publish]
-    if: inputs.operation != 'build-only'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -175,7 +174,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check the existing production endpoint before cutover
+        if: inputs.operation == 'build-only'
+        run: curl --fail --silent --show-error --retry 2 --connect-timeout 8 --max-time 15 https://mdkit.cn/release.json
+
       - name: Verify mdkit.cn from the public internet
+        if: inputs.operation != 'build-only'
         env:
           RELEASE: ${{ needs.validate.outputs.release }}
           TARGET_COMMIT: ${{ needs.publish.outputs.commit }}
