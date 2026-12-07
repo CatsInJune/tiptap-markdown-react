@@ -1,0 +1,186 @@
+name: Publish mdkit.cn
+
+run-name: mdkit.cn ${{ inputs.operation }} ${{ inputs.release || inputs.commit || github.sha }} (${{ github.run_id }}-${{ github.run_attempt }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Publish to production, prepare an artifact, or select a previous release
+        type: choice
+        options:
+          - deploy
+          - build-only
+          - rollback
+        default: deploy
+      commit:
+        description: Optional full Git SHA already on main (defaults to the dispatch commit)
+        type: string
+      release:
+        description: Release to select for rollback, such as mdkit-12345-1
+        type: string
+
+permissions:
+  contents: read
+
+# The production request and its verification belong to the same serialized run.
+concurrency:
+  group: mdkit-production
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.inputs.outputs.release }}
+      commit: ${{ steps.inputs.outputs.commit }}
+    steps:
+      - name: Validate the production request
+        id: inputs
+        env:
+          OPERATION: ${{ inputs.operation }}
+          REQUESTED_COMMIT: ${{ inputs.commit }}
+          REQUESTED_RELEASE: ${{ inputs.release }}
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REPOSITORY" != CatsInJune/tiptap-markdown-react || "$GITHUB_REF" != refs/heads/main ]]; then
+            echo '::error::Run this workflow from main in CatsInJune/tiptap-markdown-react.'
+            exit 1
+          fi
+
+          case "$OPERATION" in
+            deploy|build-only)
+              commit="${REQUESTED_COMMIT:-$GITHUB_SHA}"
+              if [[ ! "$commit" =~ ^[0-9a-f]{40}$ || -n "$REQUESTED_RELEASE" ]]; then
+                echo '::error::Provide a full lowercase commit SHA or leave it blank. Clear the release field.'
+                exit 1
+              fi
+              echo "release=mdkit-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+              echo "commit=$commit" >> "$GITHUB_OUTPUT"
+              ;;
+            rollback)
+              if [[ ! "$REQUESTED_RELEASE" =~ ^mdkit-[0-9]+-[0-9]+$ || -n "$REQUESTED_COMMIT" ]]; then
+                echo '::error::Set a release such as mdkit-12345-1 and clear the commit field.'
+                exit 1
+              fi
+              echo "release=$REQUESTED_RELEASE" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo '::error::Unknown production operation.'
+              exit 1
+              ;;
+          esac
+
+  build:
+    needs: validate
+    if: inputs.operation != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the selected commit from main
+        env:
+          TARGET_COMMIT: ${{ needs.validate.outputs.commit }}
+        shell: bash
+        run: |
+          if ! git merge-base --is-ancestor "$TARGET_COMMIT" HEAD; then
+            echo '::error::The requested commit was not on main when this run started.'
+            exit 1
+          fi
+          git worktree add --detach build-source "$TARGET_COMMIT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            build-source/package-lock.json
+            build-source/site/package-lock.json
+
+      - name: Build and test the editor library
+        working-directory: build-source
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+      - name: Build the site for mdkit.cn
+        working-directory: build-source/site
+        env:
+          SITE_BASE: /
+          VITE_ICP_RECORD: 豫ICP备2026063315号-1
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package the verified site
+        env:
+          TARGET_COMMIT: ${{ needs.validate.outputs.commit }}
+          RELEASE: ${{ needs.validate.outputs.release }}
+        run: python3 scripts/mdkit-production.py package build-source "$RUNNER_TEMP/mdkit-release" "$RELEASE" "$TARGET_COMMIT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ needs.validate.outputs.release }}
+          path: ${{ runner.temp }}/mdkit-release/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  publish:
+    needs: [validate, build]
+    if: ${{ !cancelled() && needs.validate.result == 'success' && (needs.build.result == 'success' || (inputs.operation == 'rollback' && needs.build.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: mdkit-production
+    permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.release.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: inputs.operation != 'rollback'
+        with:
+          name: ${{ needs.validate.outputs.release }}
+          path: ${{ runner.temp }}/mdkit-release
+
+      - name: Publish or select the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATION: ${{ inputs.operation }}
+          RELEASE: ${{ needs.validate.outputs.release }}
+          TARGET_COMMIT: ${{ needs.validate.outputs.commit }}
+        run: python3 scripts/mdkit-production.py publish "$RUNNER_TEMP/mdkit-release" "$OPERATION" "$RELEASE" "$TARGET_COMMIT"
+
+  verify:
+    needs: [validate, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check the existing production endpoint before cutover
+        if: inputs.operation == 'build-only'
+        run: curl --fail --silent --show-error --retry 2 --connect-timeout 8 --max-time 15 https://mdkit.cn/release.json
+
+      - name: Verify mdkit.cn from the public internet
+        if: inputs.operation != 'build-only'
+        env:
+          RELEASE: ${{ needs.validate.outputs.release }}
+          TARGET_COMMIT: ${{ needs.publish.outputs.commit }}
+        run: python3 scripts/mdkit-production.py verify "$RELEASE" "$TARGET_COMMIT"
