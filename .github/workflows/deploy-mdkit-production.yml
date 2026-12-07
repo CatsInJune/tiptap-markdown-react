@@ -165,6 +165,7 @@ jobs:
 
   verify:
     needs: [validate, publish]
+    if: ${{ !cancelled() && needs.validate.result == 'success' && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
