@@ -62,6 +62,7 @@ import { GuideArticle, Changelog } from './GuideArticle';
 import { guides } from './guide-data';
 import { RenderPlayground } from './RenderPlayground';
 import { ArticleFooter } from './ArticleFooter';
+import publicSecurityFilingIcon from './assets/public-security-filing.png';
 import { LangProvider, useLang, useT, useTx } from './lang';
 import { useEffect, type ReactNode } from 'react';
 import { TiptapConfigProvider } from 'tiptap-markdown-react';
@@ -971,7 +972,9 @@ function MissingPage() {
   );
 }
 
-const filingNumber = import.meta.env.VITE_ICP_RECORD?.trim();
+const icpFilingNumber = import.meta.env.VITE_ICP_RECORD?.trim();
+const publicSecurityFilingNumber = import.meta.env.VITE_PUBLIC_SECURITY_RECORD?.trim();
+const publicSecurityFilingCode = publicSecurityFilingNumber?.match(/^\S+公网安备(\d{14})号$/)?.[1];
 
 function Documentation() {
   const { page, anchor, section } = useHashRoute();
@@ -1026,9 +1029,15 @@ function Documentation() {
         {page === 'api' && <ApiPage />}
         {page === 'changelog' && <DocsShell><Changelog /><ArticleFooter page="changelog" /></DocsShell>}
       </>}
-      {filingNumber && (
+      {(icpFilingNumber || publicSecurityFilingCode) && (
         <footer className="siteFiling" lang="zh-CN">
-          <a href="https://beian.miit.gov.cn/">{filingNumber}</a>
+          {icpFilingNumber && <a href="https://beian.miit.gov.cn/">{icpFilingNumber}</a>}
+          {publicSecurityFilingCode && (
+            <a href={`https://beian.mps.gov.cn/#/query/webSearch?code=${publicSecurityFilingCode}`}>
+              <img src={publicSecurityFilingIcon} alt="" width={18} height={18} />
+              {publicSecurityFilingNumber}
+            </a>
+          )}
         </footer>
       )}
     </div>

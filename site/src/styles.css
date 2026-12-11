@@ -682,11 +682,22 @@ button { cursor: pointer; }
 .siteFiling {
   grid-area: 3 / 1;
   justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
   padding: 12px 16px;
   text-align: center;
   color: var(--muted);
   font-size: .82rem;
 }
+.siteFiling a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+.siteFiling img { flex: none; }
 .missingPage {
   padding: clamp(20px,5vw,48px);
   background: #1c1e26; color: white;
