@@ -12,7 +12,7 @@ import { ListItem } from '@tiptap/extension-list';
 import Paragraph from '@tiptap/extension-paragraph';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
-import { TableKit } from '@tiptap/extension-table';
+import { Table, TableKit } from '@tiptap/extension-table';
 import TaskItem from '@tiptap/extension-task-item';
 import TaskList from '@tiptap/extension-task-list';
 import TextAlign from '@tiptap/extension-text-align';
@@ -44,6 +44,7 @@ import {
   imageParseMarkdown,
   imageRenderMarkdown,
 } from './imageMarkdown';
+import { tableView, tableViewPanel } from './tableView/TableViewExtension';
 import { reportBlockMath, reportInlineMath } from './math';
 import {
   headingRenderMarkdown,
@@ -656,14 +657,27 @@ const schemaExtensions: AnyExtension[] = [
   MarkdownHighlight.configure({ multicolor: true }),
   MarkdownSuperscript,
   MarkdownSubscript,
-  TableKit.configure({
-    table: {
-      resizable: true,
-      // SSR/renderHTML 默认不包 wrapper；阅读页无 NodeView 时宽表会被挤扁。
-      // 与编辑器 TableView 的 `.tableWrapper` 对齐，静态 HTML 也可 overflow-x。
-      renderWrapper: true,
+  tableView,
+  tableViewPanel,
+  Table.extend({
+    renderMarkdown(node, helpers, context) {
+      const source = Table.config.renderMarkdown!(node, helpers, context);
+      // 上游表格首尾自带换行，doc 又以两个换行分隔块。相邻两表正好凑出
+      // 四个换行，重读会多出一个空段。仅省掉后表的前导换行，保留用户空段。
+      const prev = context.previousNode;
+      const afterTableOrBlank = prev?.type === 'table' ||
+        (prev?.type === 'paragraph' && !prev.content?.length);
+      return context.parentType === 'doc' && afterTableOrBlank
+        ? source.replace(/^\n/, '')
+        : source;
     },
+  }).configure({
+    resizable: true,
+    // SSR/renderHTML 默认不包 wrapper；阅读页无 NodeView 时宽表会被挤扁。
+    // 与编辑器 TableView 的 .tableWrapper 对齐，静态 HTML 也可 overflow-x。
+    renderWrapper: true,
   }),
+  TableKit.configure({ table: false }),
   TaskList,
   TaskItem.configure({ nested: true }),
   DetailsBlock,

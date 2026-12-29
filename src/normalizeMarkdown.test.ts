@@ -193,3 +193,21 @@ describe('normalizeMarkdown：边界', () => {
     expect(once).toContain('- 要点一');
   });
 });
+
+describe('相邻普通表格的间距', () => {
+  const first = '| A   | B   |\n| --- | --- |\n| 1   | 2   |';
+  const second = first.replace('1', '3');
+
+  it.each([0, 1, 3])('往返保留两表之间的 %d 个空段', (count) => {
+    const gap = '\n'.repeat(2 + 2 * count);
+    const normalized = expectIdempotent(first + gap + second);
+    expect(normalized).toBe('\n' + first + gap + '\n' + second + '\n');
+  });
+
+  it('普通表前后正文、代码围栏和用户空段保持原有渲染', () => {
+    const code = '~~~md\n' + first + '\n\n\n\n' + second + '\n~~~';
+    expect(expectIdempotent('上文\n\n' + first + '\n\n下文'))
+      .toBe('上文\n\n\n' + first + '\n\n\n下文');
+    expect(expectIdempotent(code)).toContain(first + '\n\n\n\n' + second);
+  });
+});

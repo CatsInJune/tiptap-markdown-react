@@ -22,6 +22,22 @@
 
 markdown 没有原生语法的样式（图片缩放/对齐/图注、段落对齐缩进行高、颜色字号）序列化为行内 HTML。解析端由**自建 tokenizer 认领整段标签**（先于 `window.DOMParser` 路径），内层再交回 inline lexer——这样 SSR（无 DOMParser）也能还原，且标签内的 `**加粗**` 等照常解析。相关序列化器都写在对应功能文件里（`imageMarkdown.ts`、`paragraphMarkdown.ts`、`paragraphStyles.ts`、`math.ts`、`detailsMarkdown.ts`），认领逻辑集中在 `extensions.ts`。
 
+## 交互表格与独立面板
+
+[TableViewExtension.ts](../src/tableView/TableViewExtension.ts) 在共享 schema 中定义两个原子块。Markdown 中的单行 JSON 注释决定块类型，位置由块在文档中的顺序决定。
+
+| 注释 | 节点及保存内容 | 未挂载组件时 |
+| --- | --- | --- |
+| `<!-- {"tableView":"inventory","group":"stock"} -->` | `tableView` 只绑定紧随其后的一张 GFM 表，可隔空行。保存注释与表格源码，保留表格子节点供静态渲染 | 显示带原始格式的表格，缺表时隐藏 |
+| `<!-- {"tableView":"filters","group":"stock","standalone":true} -->` | `tableViewPanel` 是叶节点，只保存注释。组件收到空的 `columns` 和 `rows` | 隐藏面板，后续表格独立处理 |
+
+[config.ts](../src/tableView/config.ts) 校验 v1 配置，省略版本时采用 1。顶层出现 `standalone` 就保留独立节点，即使值有误也不会吞掉后表。只有 `true` 能启用面板。混用图表字段、未知顶层字段和不支持的版本都会触发回退。
+
+- **编辑器和预览**使用 `withTableView` 增强节点。[TableViewNode.tsx](../src/tableView/TableViewNode.tsx) 从 Context 读取 `tableViews`，保留 `NodeViewContent` 接收原表，富文本复制和粘贴时携带表格源码。
+- **服务端和阅读器**先由 `renderReportHtml` 输出原表和挂载点。[TableViewMount.tsx](../src/tableView/TableViewMount.tsx) 在 `ReportContentWithCharts` 内通过 Portal 挂载组件，沿用宿主 Context，无需加载编辑器。
+- **组件选择与回退**由 [TableViewRenderer.tsx](../src/tableView/TableViewRenderer.tsx) 负责。它只查找注册表自身的键，向组件传入纯文本表头和行。注册缺失、组件等待加载、返回空内容或渲染报错时，原表仍可阅读。每个视图独立处理异常。
+- **受控组件**由 [InteractiveTable](../src/interactiveTable/InteractiveTable.tsx) 和 [InteractiveTablePanel](../src/interactiveTable/InteractiveTablePanel.tsx) 提供。宿主负责解释 `group`、`part` 和 `options`，校验数据并共享计算状态。`variant="heatmap"` 只给正文数据格着色，宿主按统一尺度提供 `heat`（−1 到 1）。`current` 从零计数，排除表头、行标题和表尾。
+
 ## `src/` 顶层文件速查
 
 按职责分组（`.test.ts(x)` 同名配对，未列出）：
@@ -32,6 +48,7 @@ markdown 没有原生语法的样式（图片缩放/对齐/图注、段落对齐
 - **编辑器就地交互**：`components/TableHandles.tsx`（表格悬停手柄）、`ImageAlignTools.tsx`（图片对齐 / 裁剪 / 图注）、`MathEditingLayer.tsx`（公式点击编辑）、`BlockDragHandle.tsx`（块拖拽）。前三者由 `MarkdownWysiwygEditor` 挂载，并从 `index.ts` 导出给自建 Editor 管线；`EditorToolbar` 不再挂它们。
 - **功能域目录**（`src/<域>/`，各自带 Extension + 序列化 + 测试）：
   - `chart/` — 图表（注释 JSON + GFM 表；`ChartExtension`、`codeBlockChartParse`、`createChart`）
+  - `tableView/`、`interactiveTable/` — [注释解析、视图挂载和受控组件](#交互表格与独立面板)
   - `commentAnchor/` — 评论锚（session-only mark、gutter、popover、`commentMapper` 段落定位）
   - `emoji/` — `:smile:` 短代码（`markdownEmoji.ts`、`EmojiSuggestion.tsx`）
   - `slashMenu/` — 斜杠菜单（官方 `@tiptap/suggestion` 自绘）

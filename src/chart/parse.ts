@@ -297,6 +297,7 @@ export function tryParseCommentTableChart(
   } catch {
     return null;
   }
+  if (json && typeof json === 'object' && 'tableView' in json) return null;
   if (!looksLikeChartCommentJson(json)) return null;
 
   const configs = unwrapChartConfigs(json);

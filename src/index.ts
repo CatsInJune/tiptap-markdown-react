@@ -296,3 +296,14 @@ export type {
   FindAndReplaceStorage,
   SearchResult as FindSearchResult,
 } from '@tiptap/extension-find-and-replace';
+export { readTableViewConfig } from './tableView/config';
+export type { TableViewConfig, TableViewProps, TableViews } from './tableView/types';
+export { InteractiveTable } from './interactiveTable/InteractiveTable';
+export { InteractiveTablePanel } from './interactiveTable/InteractiveTablePanel';
+export type {
+  InteractiveTableCell,
+  InteractiveTableControls,
+  InteractiveTableField,
+  InteractiveTableProps,
+  InteractiveTableRow,
+} from './interactiveTable/types';

@@ -67,4 +67,22 @@ describe('MarkdownWysiwygEditor blockIds', () => {
     expect(editor?.getMarkdown()).not.toContain('<!--b:');
     expect(host.querySelector('[data-blockId]')).not.toBeNull();
   });
+
+  it.each(['off', 'memory', 'markdown'] as const)(
+    'blockIds=%s 重开相邻表格不反复增加空段',
+    async (blockIds) => {
+      const table = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+      const initialMarkdown = [table, table, '', table, '正文'].join('\n\n');
+      await mount({ initialMarkdown, blockIds, documentTitle: false });
+      const first = editor!.getMarkdown();
+      for (let i = 0; i < 2; i += 1) {
+        act(() => root?.unmount());
+        host.remove();
+        await mount({ initialMarkdown: first, blockIds, documentTitle: false });
+        expect(editor!.getMarkdown()).toBe(first);
+        expect(editor!.getJSON().content?.map((node) => node.type))
+          .toEqual(['table', 'table', 'paragraph', 'table', 'paragraph']);
+      }
+    },
+  );
 });

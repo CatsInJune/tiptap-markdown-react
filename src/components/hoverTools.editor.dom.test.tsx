@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import type { Editor } from '@tiptap/core';
+import { InteractiveTable } from '../interactiveTable/InteractiveTable';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -71,6 +72,40 @@ describe('MarkdownWysiwygEditor 自带的就地交互', () => {
     await hover(cell);
     expect(document.querySelector('[data-table-handle="row"]')).not.toBeNull();
     expect(document.querySelector('[data-table-handle="col"]')).not.toBeNull();
+  });
+
+  it('普通表切到只读表和回退表时收起行列工具，仍保留整块拖动手柄', async () => {
+    await mount({
+      initialMarkdown: [
+        TABLE_MD, '<!-- {"tableView":"demo"} -->', TABLE_MD,
+        '<!-- {"tableView":"missing"} -->', TABLE_MD,
+      ].join('\n\n'),
+      tableViews: {
+        demo: ({ columns }) => (
+          <InteractiveTable
+            label="Demo"
+            columns={columns}
+            rows={[{ label: '1', cells: [{ value: '2', secondary: '3' }] }]}
+          />
+        ),
+      },
+    });
+    const dom = editor!.view.dom;
+    const editable = dom.querySelector('td:last-child')!;
+    const tools = () => document.querySelectorAll('[data-table-handle], [data-table-extend]');
+    await hover(editable);
+    expect(tools()).toHaveLength(4);
+    for (const cell of [
+      dom.querySelector('[data-interactive-table] td span')!,
+      dom.querySelector('[data-interactive-table] th')!,
+      dom.querySelector('[data-node-view-content] td')!,
+    ]) {
+      await hover(cell);
+      expect(tools()).toHaveLength(0);
+      expect(document.querySelector('[data-block-drag-grip]')).not.toBeNull();
+    }
+    await hover(editable);
+    expect(tools()).toHaveLength(4);
   });
 
   it('只读态不挂表格手柄', async () => {
