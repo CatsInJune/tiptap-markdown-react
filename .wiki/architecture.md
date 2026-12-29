@@ -35,6 +35,7 @@ markdown 没有原生语法的样式（图片缩放/对齐/图注、段落对齐
 
 - **编辑器和预览**使用 `withTableView` 增强节点。[TableViewNode.tsx](../src/tableView/TableViewNode.tsx) 从 Context 读取 `tableViews`，保留 `NodeViewContent` 接收原表，富文本复制和粘贴时携带表格源码。
 - **服务端和阅读器**先由 `renderReportHtml` 输出原表和挂载点。[TableViewMount.tsx](../src/tableView/TableViewMount.tsx) 在 `ReportContentWithCharts` 内通过 Portal 挂载组件，沿用宿主 Context，无需加载编辑器。
+- **同一份 HTML 的重渲染**由 [ReaderReportContent](../src/components/ReaderReportContent.tsx) 按 `html` 复用 `dangerouslySetInnerHTML` 对象。React 19 在对象引用变化时会重写正文，移除图表和面板的挂载点。更改外层属性、试算状态或上下文时要保留输入焦点，切换正文后才重新查找挂载点。
 - **组件选择与回退**由 [TableViewRenderer.tsx](../src/tableView/TableViewRenderer.tsx) 负责。它只查找注册表自身的键，向组件传入纯文本表头和行。注册缺失、组件等待加载、返回空内容或渲染报错时，原表仍可阅读。每个视图独立处理异常。
 - **受控组件**由 [InteractiveTable](../src/interactiveTable/InteractiveTable.tsx) 和 [InteractiveTablePanel](../src/interactiveTable/InteractiveTablePanel.tsx) 提供。宿主负责解释 `group`、`part` 和 `options`，校验数据并共享计算状态。`variant="heatmap"` 只给正文数据格着色，宿主按统一尺度提供 `heat`（−1 到 1）。`current` 从零计数，排除表头、行标题和表尾。
 

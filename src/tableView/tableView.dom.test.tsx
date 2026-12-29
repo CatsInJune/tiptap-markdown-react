@@ -292,6 +292,25 @@ describe('tableView rendering', () => {
     expect(host.textContent).not.toContain('tableView');
   });
 
+  it('preserves mounted controls and table state when the host rerenders the same HTML', async () => {
+    const html = renderReportHtml([PANEL, MD].join('\n\n')).html;
+    const show = (value: string) => act(async () => root.render(
+      <Context.Provider value={value}>
+        <ReportContentWithCharts html={html} tableViews={ALL_VIEWS} aria-label={value} />
+      </Context.Provider>,
+    ));
+    await show('host');
+    await click();
+    const input = host.querySelector<HTMLInputElement>('input[aria-label="same:0:0"]')!;
+    input.focus();
+    await show('updated');
+    expect(host.querySelector('input[aria-label="same:0:0"]')).toBe(input);
+    expect(document.activeElement).toBe(input);
+    expect(host.querySelector('[aria-label="updated"]')).toBeTruthy();
+    expect(host.querySelector('[data-demo]')?.textContent).toBe('updated:1:same:A:a|b:90.00 / +5%:1');
+    expect(host.querySelector('table')?.closest('[hidden]')).toBeTruthy();
+  });
+
   it('hydrates reader with context and restores SSR when removed, missing, or changed', async () => {
     const show = (tableViews?: TableViews, md = MD) => act(async () => root.render(
       <Context.Provider value="host">
