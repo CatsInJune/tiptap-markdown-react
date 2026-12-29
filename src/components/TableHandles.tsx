@@ -71,10 +71,13 @@ interface HoverGeom {
 function edgeFlags(
   editor: Editor,
   cell: HTMLElement,
-): { onLastRow: boolean; onLastCol: boolean } {
+): { onLastRow: boolean; onLastCol: boolean } | null {
+  // 只给当前编辑器管理的可编辑单元格加工具。NodeView 中展示用的表格也有
+  // td/th，posAtDOM 可能把它映射到外层节点，原子块的回退表也不可单独编辑。
+  if (cell.closest('[contenteditable]') !== editor.view.dom) return null;
   try {
     const $cell = cellAround(editor.state.doc.resolve(editor.view.posAtDOM(cell, 0)));
-    if (!$cell) return { onLastRow: false, onLastCol: false };
+    if (!$cell || $cell.node(-2).isAtom) return null;
     // 官方（prosemirror-tables）自己的换算写法：findCell($pos.pos - $pos.start(-1))。
     // 注意别用 $pos.before($pos.depth)——cellAround 给的是「行层」的 ResolvedPos，
     // before(depth) 拿到的是行首的位置，不是这一格的。
@@ -85,7 +88,7 @@ function edgeFlags(
       onLastCol: rect.right === map.width,
     };
   } catch {
-    return { onLastRow: false, onLastCol: false };
+    return null;
   }
 }
 
@@ -120,16 +123,11 @@ function measureCell(editor: Editor, cell: HTMLElement): HoverGeom | null {
   const table = cell.closest('table');
   const row = cell.closest('tr');
   if (!table || !row) return null;
-  // 校验这个 DOM 还对应文档里的位置（视图可能刚重建过）
-  try {
-    editor.view.posAtDOM(cell, 0);
-  } catch {
-    return null;
-  }
+  const edges = edgeFlags(editor, cell);
+  if (!edges) return null;
   const cellRect = cell.getBoundingClientRect();
   const rowRect = row.getBoundingClientRect();
   const tableRect = table.getBoundingClientRect();
-  const edges = edgeFlags(editor, cell);
   return {
     cell,
     ...edges,
@@ -374,6 +372,7 @@ export function TableHandles({ editor }: TableHandlesProps) {
   useEffect(() => {
     const dom = editor.view.dom;
     const onContextMenu = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('[contenteditable]') !== dom) return;
       const info = getTableSelectionInfo(editor.state);
       const { selection } = editor.state;
       if (!info?.isMultiCell || !(selection instanceof CellSelection)) return;

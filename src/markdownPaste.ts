@@ -21,7 +21,7 @@ export function looksLikeMarkdown(text: string): boolean {
     /^```/m.test(text) || // 代码围栏
     /^\|.+\|\s*$/m.test(text) || // 表格行
     /^(-{3,}|\*{3,})\s*$/m.test(text) || // 分割线
-    /<!--\s*[\[{][\s\S]*?"chartType"[\s\S]*?-->/.test(text) // 图表注释
+    /<!--\s*[\[{][\s\S]*?"(?:chartType|tableView)"[\s\S]*?-->/.test(text) // 图表或自定义表格注释
   );
 }
 

@@ -1,7 +1,8 @@
 'use client';
 
+import { useMemo } from 'react';
 import {
-  ReportContent,
+  ReportContentBody,
   type ReportContentProps,
 } from '../ReportContent';
 import { ContentOutline } from './ContentOutline';
@@ -27,10 +28,12 @@ export function ReaderReportContent({
   ...rest
 }: ReaderReportContentProps) {
   const locale = useMarkdownLocale();
+  // React 19 在对象引用变化时会重写 innerHTML，导致表格和图表挂载点丢失。
+  const markup = useMemo(() => ({ __html: html }), [html]);
   return (
     <ContentOutline toc={toc} locale={locale} watch={html}>
       <ImagePreviewHost locale={locale} activate="click">
-        <ReportContent html={html} className={className} {...rest} />
+        <ReportContentBody markup={markup} className={className} {...rest} />
       </ImagePreviewHost>
     </ContentOutline>
   );

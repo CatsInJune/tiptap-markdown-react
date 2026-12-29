@@ -23,6 +23,7 @@ export const COMPONENT_NAV: NavGroup[] = [
       { id: 'i18n', label: 'Internationalization', href: '#/components?i18n' },
       { id: 'equations', label: 'Equations', href: '#/components?equations' },
       { id: 'charts', label: 'Charts', href: '#/components?charts' },
+      { id: 'interactive-tables', label: 'Interactive tables', href: '#/components?interactive-tables' },
       { id: 'comment-anchors', label: 'Comment Anchors', href: '#/components?comment-anchors' },
     ],
   },
@@ -56,6 +57,7 @@ export const DEMO_NAV: NavGroup[] = [
       { id: 'demo-codeblock', label: 'Code Block', href: '#/demos?demo-codeblock' },
       { id: 'demo-shortcuts', label: 'Shortcuts', href: '#/demos?demo-shortcuts' },
       { id: 'demo-equations', label: 'Equations', href: '#/demos?demo-equations' },
+      { id: 'demo-interactive-tables', label: 'Interactive tables', href: '#/demos?demo-interactive-tables' },
       { id: 'demo-charts', label: 'Charts', href: '#/demos?demo-charts' },
     ],
   },
@@ -87,7 +89,33 @@ export interface ApiRow {
   defaultVal?: string;
 }
 
+const TABLE_VIEWS_PROP: ApiRow = {
+  name: 'tableViews', desc: 'Components keyed by the tableView name in Markdown', type: 'TableViews', defaultVal: '—',
+};
+
+export const TABLE_VIEW_API: ApiRow[] = [
+  TABLE_VIEWS_PROP,
+  { name: 'config', desc: 'View name, version (1), optional group, part, options and standalone flag', type: 'TableViewConfig' },
+  { name: 'columns / rows', desc: 'Plain text headers and body cells. Both arrays are empty for standalone blocks', type: 'string[] / string[][]' },
+  { name: 'fallback', desc: 'Return this for unsupported data to keep the original table or hide a standalone block', type: 'ReactNode' },
+  { name: 'readTableViewConfig(marker)', desc: 'Parse the JSON inside a comment. Invalid or unsupported input returns null', type: '(string) => TableViewConfig | null' },
+];
+
+export const INTERACTIVE_TABLE_API: ApiRow[] = [
+  { name: 'label', desc: 'Accessible name of the results table', type: 'string' },
+  { name: 'columns', desc: 'All headers, including the top-left cell', type: 'readonly string[]' },
+  { name: 'rows / footerRows', desc: 'Row label and cells. The footer is optional', type: 'readonly InteractiveTableRow[]' },
+  { name: 'cells', desc: 'Text or value with optional secondary text, tone and signed heat from −1 to 1', type: '(string | InteractiveTableCell)[]' },
+  { name: 'variant', desc: 'Frame the table and tint cells by heat', type: "'heatmap'" },
+  { name: 'current', desc: 'Zero-based body cell, excluding row labels and the footer', type: '{ row: number, column: number }' },
+  { name: 'summary', desc: 'Optional live result above the table', type: '{ label: string, value: string }' },
+  { name: 'controls', desc: 'Inline controls. Pass the same properties directly to InteractiveTablePanel for a separate panel', type: 'InteractiveTableControls' },
+  { name: 'controls.fields', desc: 'Each field needs id, label, value, min, max, step and onChange. unit and inputLabel are optional', type: 'readonly InteractiveTableField[]' },
+  { name: 'controls.title / resetLabel / onReset', desc: 'Panel heading, reset button and callback. reference and description are optional', type: 'string / string / () => void' },
+];
+
 export const EDITOR_API: ApiRow[] = [
+  TABLE_VIEWS_PROP,
   { name: 'initialMarkdown', desc: 'Initial markdown content', type: 'string', defaultVal: "''" },
   { name: 'editable', desc: 'Read-only mode: same extensions/NodeViews/styles as editing; interactive controls collapse. Comments ignored when false', type: 'boolean', defaultVal: 'true' },
   { name: 'sources', desc: 'Initial citation sources for [^n] (url/title on citationRef). Init-only', type: 'SourceRef[]', defaultVal: '—' },
@@ -164,6 +192,7 @@ export const LINK_API: ApiRow[] = [
 ];
 
 export const PREVIEW_API: ApiRow[] = [
+  TABLE_VIEWS_PROP,
   { name: 'markdown', desc: 'Markdown string to render', type: 'string' },
   { name: 'sources', desc: 'Optional: attach url/title onto [^n] nodes by index', type: 'SourceRef[]', defaultVal: '—' },
   { name: 'renderCitation', desc: 'NodeView slot: wrap the pill (e.g. host Popover). Data lookup is host-owned', type: 'RenderCitation', defaultVal: '—' },
@@ -209,6 +238,9 @@ export const CITATION_INTERACTIVE_API: ApiRow[] = [
 ];
 
 export const THEME_VARS: ApiRow[] = [
+  { name: '--tmr-interactive-heat-positive', desc: 'Positive heat tint', type: 'color', defaultVal: '#099867' },
+  { name: '--tmr-interactive-heat-negative', desc: 'Negative heat tint', type: 'color', defaultVal: '#d94c52' },
+  { name: '--tmr-interactive-current', desc: 'Current heatmap cell text', type: 'color', defaultVal: 'accent' },
   { name: '--tmr-accent', desc: 'Accent color (selection, links, TOC active)', type: 'color', defaultVal: '#ff6719' },
   { name: '--tmr-selection', desc: 'Blurred text-selection highlight. Defaults to a 28% mix of the accent', type: 'color', defaultVal: 'accent 28%' },
   { name: '--tmr-text', desc: 'Body text color', type: 'color', defaultVal: '#1b1b1b' },

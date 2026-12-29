@@ -1,5 +1,7 @@
 'use client';
 
+import type { TableViews } from '../tableView/types';
+import { TableViewsContext, withTableView } from '../tableView/TableViewNode';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import FindAndReplace from '@tiptap/extension-find-and-replace';
 import Typography from '@tiptap/extension-typography';
@@ -536,6 +538,8 @@ export interface MarkdownWysiwygEditorProps {
    * 用 `index` 查自己的数据源。仅初始化时生效。
    */
   renderCitation?: RenderCitation;
+  /** 按注释中的 tableView 名称注册交互式表格。 */
+  tableViews?: TableViews;
   placeholder?: string;
   /**
    * 正文顶部的文档标题。和 markdown 分开存：不进 `getMarkdown()`，也不进目录。
@@ -839,6 +843,7 @@ export const MarkdownWysiwygEditor = forwardRef<
     editable = true,
     sources,
     renderCitation,
+    tableViews,
     placeholder,
     documentTitle,
     defaultDocumentTitle = '',
@@ -989,7 +994,7 @@ export const MarkdownWysiwygEditor = forwardRef<
       ...baseExtensions.map((ext) =>
         ext.name === 'emoji'
           ? configureEmojiSuggestion(ext, emojiSuggestion)
-          : ext,
+          : withTableView(ext),
       ),
       CodeBlock.configure({ lowlight }),
       ImageWithConfirmDelete.configure({
@@ -1450,19 +1455,21 @@ export const MarkdownWysiwygEditor = forwardRef<
   const showCountBar = characterCount === true;
   const editorSurface = (
     <ImagePreviewHost locale={locale} activate={editable ? 'dblclick' : 'click'}>
-      <EditorContent
-        editor={editor}
-        className={
-          [
-            styles.editorScroll,
-            showDocumentTitle ? '' : padDrag,
-            showDocumentTitle ? '' : padToc,
-            className ?? '',
-          ]
-            .filter(Boolean)
-            .join(' ')
-        }
-      />
+      <TableViewsContext.Provider value={tableViews}>
+        <EditorContent
+          editor={editor}
+          className={
+            [
+              styles.editorScroll,
+              showDocumentTitle ? '' : padDrag,
+              showDocumentTitle ? '' : padToc,
+              className ?? '',
+            ]
+              .filter(Boolean)
+              .join(' ')
+          }
+        />
+      </TableViewsContext.Provider>
     </ImagePreviewHost>
   );
 

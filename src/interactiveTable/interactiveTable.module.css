@@ -1,0 +1,360 @@
+.root {
+  --it-surface: var(--tmr-interactive-surface, var(--tmr-bg, #fff));
+  --it-subtle: var(--tmr-interactive-subtle, var(--tmr-table-header-bg, #f6f7f8));
+  --it-ink: var(--tmr-interactive-ink, var(--tmr-text, #252831));
+  --it-secondary: var(--tmr-interactive-secondary, var(--tmr-muted, #5d6470));
+  --it-border: var(--tmr-interactive-border, var(--tmr-border, #d3d6db));
+  --it-line: var(--tmr-interactive-line, var(--tmr-border, #e5e7eb));
+  --it-accent: var(--tmr-interactive-accent, var(--tmr-accent, #c74e00));
+  --it-highlight: var(--tmr-interactive-highlight, #fff0e7);
+  --it-positive: var(--tmr-interactive-positive, #087746);
+  --it-negative: var(--tmr-interactive-negative, #b62539);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--it-surface);
+  container-type: inline-size;
+  min-width: 0;
+  margin-block: 18px;
+  font: 14px / 1.5 var(--tmr-body-font, sans-serif);
+  font-variant-numeric: tabular-nums;
+  color: var(--it-ink);
+}
+
+.root,
+.root * {
+  box-sizing: border-box;
+}
+
+.controls {
+  padding: 14px 18px;
+  border: 1px solid var(--it-line);
+  border-radius: 12px;
+  background: var(--it-subtle);
+}
+
+.controls + .results {
+  margin-top: 20px;
+}
+
+.header,
+.fieldHeader,
+.summary,
+.limits,
+.reference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title,
+.result {
+  color: var(--it-ink);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.header button {
+  border-radius: 7px;
+  border: 1px solid var(--it-border);
+  background: var(--it-surface);
+  color: var(--it-secondary);
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.header button:hover {
+  border-color: var(--it-accent);
+}
+
+/* 数字和单位共用圆角焦点框，覆盖原有的 1px 边线。 */
+.root .number:focus-within {
+  outline: 2px solid var(--it-accent);
+  outline-offset: -1px;
+}
+
+.root .number input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.root :is(input[type='range'], button, .scroll):focus-visible {
+  outline: 2px solid var(--it-accent);
+  outline-offset: 2px;
+}
+
+.reference,
+.note,
+.limits {
+  color: var(--it-secondary);
+  font-size: 12px;
+}
+
+.reference {
+  justify-content: start;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 3px;
+  white-space: pre-wrap;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 16px 0;
+}
+
+.field {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.fieldHeader {
+  font-size: 13px;
+  font-weight: 550;
+  min-height: 40px;
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  background: var(--it-surface);
+  border-radius: 7px;
+  border: 1px solid var(--it-border);
+  padding-inline-end: 6px;
+  color: var(--it-secondary);
+}
+
+.number input {
+  appearance: textfield;
+  width: 48px;
+  height: 32px;
+  padding: 0 3px;
+  text-align: right;
+  font: inherit;
+  font-size: 15px;
+  color: var(--it-ink);
+  background: transparent;
+  border: 0;
+}
+
+.number input::-webkit-inner-spin-button,
+.number input::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+.field input[type='range'] {
+  display: block;
+  height: 32px;
+  margin: 0;
+  width: 100%;
+  accent-color: var(--it-accent);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.limits {
+  margin-top: -4px;
+}
+
+.note {
+  border-top: 1px solid var(--it-line);
+  padding-top: 10px;
+}
+
+.summary {
+  flex-wrap: wrap;
+  color: var(--it-secondary);
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+
+.result {
+  max-width: 100%;
+}
+
+.scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.root .results .scroll table {
+  display: table;
+  table-layout: auto;
+  width: 100%;
+  min-width: 100%;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 4px;
+  font: inherit;
+  color: var(--it-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.root .results .scroll table :is(td, th) {
+  text-align: center;
+  vertical-align: middle;
+  line-height: 1.5;
+  padding: 9px;
+  border: 0;
+  white-space: nowrap;
+  word-break: normal;
+  background: transparent;
+  color: var(--it-ink);
+}
+
+.root .results .scroll table th {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--it-secondary);
+  white-space: normal;
+  min-width: 76px;
+}
+
+.root .results .scroll table th:first-child {
+  text-align: start;
+  padding-inline-start: 0;
+}
+
+.root .results .scroll tbody td {
+  background: var(--it-subtle);
+  border-radius: 6px;
+}
+
+.root .results .scroll tbody td[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--it-accent);
+  background: var(--it-highlight);
+  font-weight: 700;
+}
+
+.secondary {
+  font-size: 13px;
+  margin-inline-start: 4px;
+}
+
+.secondary[data-tone='positive'] {
+  color: var(--it-positive);
+}
+
+.secondary[data-tone='negative'] {
+  color: var(--it-negative);
+}
+
+.root .results .scroll tfoot td {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.root[data-variant='heatmap'] .results {
+  --it-heat-positive: var(--tmr-interactive-heat-positive, #099867);
+  --it-heat-negative: var(--tmr-interactive-heat-negative, #d94c52);
+  border: 1px solid var(--it-line);
+  border-radius: var(--tmr-radius, 8px);
+  padding: 4px 10px;
+}
+
+.root[data-variant='heatmap'] .results .scroll tbody td {
+  background: var(--it-heat, transparent);
+  box-shadow: none;
+  border-radius: 5px;
+}
+
+.root[data-variant='heatmap'] .results .scroll tbody td[aria-current] {
+  color: var(--tmr-interactive-current, var(--it-accent));
+}
+
+.root[data-variant='heatmap'] .secondary {
+  display: inline-block;
+  min-width: 5.5ch;
+  text-align: end;
+}
+
+.root[data-variant='heatmap'] .secondary[data-tone='neutral'] {
+  color: var(--it-secondary);
+}
+
+@container (max-width: 670px) {
+  .root[data-variant='heatmap'] .results {
+    padding: 3px;
+  }
+
+  .root[data-variant='heatmap'] .results .scroll table :is(th, td) {
+    min-width: 60px;
+    padding-inline: 3px;
+  }
+
+  .root[data-variant='heatmap'] .secondary {
+    display: block;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .fields {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .field {
+    flex: auto;
+    display: grid;
+    grid-template-columns: minmax(102px, 1fr) minmax(90px, 2fr) auto;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .fieldHeader {
+    display: contents;
+  }
+
+  .number {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .field input[type='range'] {
+    height: 44px;
+  }
+
+  .limits {
+    display: none;
+  }
+
+  .controls {
+    padding: 12px;
+  }
+
+  .header button,
+  .number input {
+    min-height: 40px;
+  }
+
+  .number input {
+    font-size: 16px;
+  }
+
+  .secondary {
+    display: block;
+    margin: 0;
+  }
+
+  .root .results .scroll table :is(th, td) {
+    font-size: 13px;
+    padding: 7px 5px;
+    min-width: 68px;
+  }
+}
+
+@container (max-width: 330px) {
+  .field {
+    display: block;
+  }
+
+  .fieldHeader {
+    display: flex;
+  }
+}

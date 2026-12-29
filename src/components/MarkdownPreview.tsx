@@ -1,5 +1,7 @@
 'use client';
 
+import type { TableViews } from '../tableView/types';
+import { TableViewsContext, withTableView } from '../tableView/TableViewNode';
 import { TableOfContents } from '@tiptap/extension-table-of-contents';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, ReactNodeViewRenderer, useEditor } from '@tiptap/react';
@@ -40,6 +42,8 @@ export interface MarkdownPreviewProps {
    * 用 `index` / `attrs` 查消费方自己的数据源。
    */
   renderCitation?: RenderCitation;
+  /** 按注释中的 tableView 名称注册交互式表格。 */
+  tableViews?: TableViews;
   className?: string;
   /**
    * 内置左缘目录（默认关闭）。传入后，有标题时显示短横线，悬停展开，点击滚动。
@@ -61,6 +65,7 @@ export function MarkdownPreview({
   markdown,
   sources,
   renderCitation,
+  tableViews,
   className,
   toc = false,
 }: MarkdownPreviewProps) {
@@ -106,7 +111,7 @@ export function MarkdownPreview({
 
   const extensions = useMemo(
     () => [
-      ...baseExtensions,
+      ...baseExtensions.map(withTableView),
       previewCodeBlock,
       pureImage,
       createChart(),
@@ -173,12 +178,14 @@ export function MarkdownPreview({
         <EditorToc items={tocItems} editorDom={editor.view.dom} locale={locale} />
       ) : null}
       <ImagePreviewHost locale={locale} activate="click">
-        <EditorContent
-          editor={editor}
-          className={[className ?? styles.editorScroll, showToc ? styles.withToc : '']
-            .filter(Boolean)
-            .join(' ')}
-        />
+        <TableViewsContext.Provider value={tableViews}>
+          <EditorContent
+            editor={editor}
+            className={[className ?? styles.editorScroll, showToc ? styles.withToc : '']
+              .filter(Boolean)
+              .join(' ')}
+          />
+        </TableViewsContext.Provider>
       </ImagePreviewHost>
     </div>
   );

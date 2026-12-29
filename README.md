@@ -195,6 +195,122 @@ export function ArticleBody({ html }: { html: string }) {
 `renderReportHtml` emits a `div[data-type=chart]` placeholder (no Chart.js on the server).
 Click a chart in the editor to edit JSON config + Markdown table source.
 
+### 3c. Custom table views
+
+Put a JSON comment on its own line immediately before a GFM table. Blank lines
+are allowed. Use one protocol per comment.
+
+```markdown
+<!-- {"tableView":"inventory","version":1,"group":"stock","part":"sizes"} -->
+
+| Size | Count |
+| ---- | ----- |
+| S    | 24    |
+| M    | 18    |
+```
+
+Pass the same `tableViews` registry to `MarkdownWysiwygEditor`,
+`MarkdownPreview` and `ReportContentWithCharts`. Both the main entry and
+`/reader` export the types.
+
+```tsx
+import type { TableViewProps, TableViews } from 'tiptap-markdown-react/reader';
+
+function Inventory({ columns, rows, fallback }: TableViewProps) {
+  if (columns.length !== 2 || !rows.length) return fallback;
+  return <ul>{rows.map(([size, count], i) => <li key={i}>{size} ({count})</li>)}</ul>;
+}
+
+const tableViews: TableViews = { inventory: Inventory };
+```
+
+The component receives plain cell text and a `config` with the registered name,
+protocol version (defaults to 1), and optional `group`, `part` and `options`
+object. Validate application-specific fields in your component. Use React
+Context to share interactive state. The editor saves the original Markdown
+table and treats it as a single block. `renderReportHtml` includes a readable
+table, which remains available without JavaScript or when a renderer is missing,
+unsupported or fails to render.
+
+To position controls independently, give the panel its own standalone comment.
+Register its view alongside the table and pass the shared group state to
+`<InteractiveTablePanel {...controls} />`. A standalone view receives empty
+`columns` and `rows`. It never consumes a following table. It stays hidden
+without a renderer. Moving either block saves its position in Markdown.
+Use `readTableViewConfig` to validate the JSON inside an existing marker.
+
+```markdown
+<!-- {"tableView":"inventoryControls","version":1,"group":"stock","standalone":true} -->
+```
+
+### 3d. Controlled interactive tables
+
+Use `InteractiveTable` on its own or inside a registered table view. The host
+owns the values and calculations. The following component estimates travel
+time for two routes at the selected walking speed.
+
+```tsx
+'use client';
+import { useState } from 'react';
+import { InteractiveTable } from 'tiptap-markdown-react/reader';
+import 'tiptap-markdown-react/style.css';
+
+export function RouteTimes() {
+  const [speed, setSpeed] = useState(4);
+  return (
+    <InteractiveTable
+      label="Estimated travel times"
+      controls={{
+        title: 'Walking pace',
+        resetLabel: 'Reset',
+        onReset: () => setSpeed(4),
+        fields: [{
+          id: 'speed',
+          label: 'Speed',
+          inputLabel: 'Speed in kilometres per hour',
+          unit: ' km/h',
+          min: 1,
+          max: 8,
+          step: 0.5,
+          value: speed,
+          onChange: setSpeed,
+        }],
+      }}
+      columns={['Route', 'Duration']}
+      rows={[3, 6].map(km => ({
+        label: km + ' km',
+        cells: [Math.round(60 * km / speed) + ' min'],
+      }))}
+    />
+  );
+}
+```
+
+`columns` includes the top-left heading. Each row has a label and an array of
+cells. Use strings or `{ value, secondary, tone }` objects. The optional tone
+(`positive`, `negative`, `neutral`) applies to the secondary text. Pass
+`current={{ row: 0, column: 0 }}` to highlight the first body cell. Row labels
+and `footerRows` are excluded from this count. An optional `summary` with
+`label` and `value` announces the current result.
+
+Set `variant="heatmap"` to frame the results and tint body cells. Supply
+`heat` on each cell object as a signed number from −1 to 1. Use the same scale
+across scenarios. Missing, non-finite and zero values stay transparent.
+The current cell keeps its heat color and uses bold text and an accented value.
+Customize the palette with `--tmr-interactive-heat-positive`,
+`--tmr-interactive-heat-negative` and `--tmr-interactive-current`.
+
+Fields take values and bounds in display units. Supply a unique `id` and a
+positive `step` for each field. Valid values are sent immediately. On blur or
+Enter, empty numbers revert to the controlled value and other inputs snap to
+the nearest step from `min` within bounds. Put any conversion in `onChange`.
+Omit `controls` on additional tables driven by the same state.
+
+Both entry points export the component and its types. To theme the table,
+set CSS custom properties on an ancestor using the `--tmr-interactive-`
+prefix and any of these suffixes: `surface`, `subtle`, `ink`, `secondary`,
+`border`, `line`, `accent`, `highlight`, `positive`, `negative`.
+
 ### 4. Comment anchoring (edit session only)
 
 Review / annotation workflows: pass decoded comment segments to the editor; the

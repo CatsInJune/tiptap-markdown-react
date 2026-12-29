@@ -25,6 +25,20 @@
 - **网络 I/O 归宿主**：库不做上传/网络请求——`imageUpload.upload` 由宿主注入；库只拥有 UI 与协议（占位块、进度、abort 信号、markdown 时机）。
 - 版本历史不存储快照：`VersionHistoryPanel` 只渲染宿主给的 `versions`，还原写入编辑器（标题不在编辑器事务里，宿主在 `onRestore` 自己恢复）。
 
+## 交互表格的事件边界
+
+修改[交互表格与独立面板](architecture.md#交互表格与独立面板)时，分别验证块移动与控件操作。
+
+- 面板使用叶节点并关闭原生 `draggable`，避免滑动时抢占指针。整块拖动依靠编辑器手柄。分别移动相邻的面板和表格，保存后重开应还原各自的位置。
+- `stopEvent` 隔离控件事件。ProseMirror 插件还会直接监听 `input` 和 `mousemove`，因此只额外拦截控件输入和按下鼠标时的移动。普通悬停需要继续冒泡，让块手柄出现。只读表格和回退表格均不显示行列工具，普通表格仍可编辑。
+- 拖动滑块、修改数字和重置只更新宿主状态，Markdown 和撤销记录应保持不变。数字框由含单位的外框显示焦点，保留滑块、重置按钮与滚动区的键盘焦点提示。
+
+在仓库根目录运行相关回归测试，覆盖协议往返、相邻表格的空段、手柄、控件和阅读器回退。
+
+```bash
+npm run test -- src/tableView src/interactiveTable src/components/hoverTools.editor.dom.test.tsx src/normalizeMarkdown.test.ts src/blockId/blockIdConfig.dom.test.tsx
+```
+
 ## 验收方法（无视觉测试）
 
 - 布局/样式改动没有快照测试兜底。两条路：

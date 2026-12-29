@@ -34,6 +34,8 @@ import {
   HISTORY_API,
   LINK_API,
   I18N_API,
+  INTERACTIVE_TABLE_API,
+  TABLE_VIEW_API,
   INSERT_MARKDOWN_API,
   MATH_API,
   MATH_LABELS_API,
@@ -60,6 +62,7 @@ import { Quickstart, quickstartSections } from './Quickstart';
 import { VersionArchive, archiveSections } from './VersionArchive';
 import { GuideArticle, Changelog } from './GuideArticle';
 import { guides } from './guide-data';
+import { InteractiveTableDemo } from './InteractiveTableDemo';
 import { RenderPlayground } from './RenderPlayground';
 import { ArticleFooter } from './ArticleFooter';
 import publicSecurityFilingIcon from './assets/public-security-filing.png';
@@ -86,6 +89,19 @@ const COMMENT_REF_API = [
   { name: 'nextComment', desc: 'Jump to next/prev comment in document order', type: "(dir?: 'next' | 'prev') => string | null", defaultVal: '—' },
   { name: 'getCommentIds', desc: 'Deduplicated comment ids in document order', type: '() => string[]', defaultVal: '—' },
 ];
+
+function TripDemo({ anchor }: { anchor?: string }) {
+  const tx = useTx();
+  return (
+    <DemoBlock
+      anchor={anchor}
+      title="Interactive tables"
+      description={tx('试着改变步速或休息时间，再切换到原表查看初始数据。桌面端还可以在编辑模式中分别拖动面板和表格，查看导出的 Markdown。', 'Change your speed or break duration, then compare the original table. On desktop, drag either block in the editor and inspect the exported Markdown.')}
+    >
+      <InteractiveTableDemo />
+    </DemoBlock>
+  );
+}
 
 function ComponentsPage() {
   const t = useT();
@@ -370,6 +386,25 @@ const { html } = renderReportHtml(markdown);
       />
 
       <ComponentSection
+        id="interactive-tables"
+        title="Interactive tables"
+        description={tx('用 InteractiveTable 显示计算结果。通过 tableViews 注册视图后，读者和作者都能在正文中调整参数。', 'Show calculated results with InteractiveTable. Register tableViews to let readers and authors adjust inputs in the document.')}
+        importName="InteractiveTable, InteractiveTablePanel"
+        features={[
+          tx('Markdown 保存原始表头和数据。计算规则与临时参数由应用管理。', 'Markdown keeps the original headings and data. The app manages calculations and temporary inputs.'),
+          tx('独立面板和表格各有拖动手柄。拖动后导出 Markdown 可保留新位置。', 'Drag the panel and table separately and export Markdown to keep the new positions.'),
+          tx('未注册视图时显示原表，独立面板自动隐藏。', 'Unregistered views keep the original table and hide standalone panels.'),
+        ]}
+        demo={<TripDemo />}
+        api={INTERACTIVE_TABLE_API}
+        extra={<p className="componentDesc">
+          <a href="#/docs/interactive-tables">{tx('接入指南', 'Integration guide')}</a>
+          {' · '}
+          <a href="#/api?api-table-views">{tx('视图注册与回退', 'Registry and fallback')}</a>
+        </p>}
+      />
+
+      <ComponentSection
         id="comment-anchors"
         title="Comment Anchors"
         description="Edit-session review annotations: map decoded comment segments onto text ranges as marks, render a block-left gutter, and report clicks. Read-only preview never renders comments; getMarkdown() strips all marks."
@@ -630,6 +665,8 @@ function DemosPage() {
         </p>
       </div>
 
+      <TripDemo anchor="demo-interactive-tables" />
+
       <DemoBlock
         anchor="demo-charts"
         title="Charts"
@@ -853,6 +890,19 @@ function ApiPage() {
           {tx(' 永远是美元符号，没有键入快捷方式。', ' is always a dollar sign. There is no typing shortcut.')}
         </p>
         <ApiTable rows={MATH_API} />
+
+        <h3 id="api-interactive-tables">InteractiveTable / InteractiveTablePanel</h3>
+        <p className="componentDesc">
+          {tx('主入口与 /reader 均导出这两个组件。', 'Both components are available from the main and /reader entries.')}
+          {' '}<a href="#/docs/interactive-tables">{tx('查看用法', 'Read the guide')}</a>
+        </p>
+        <ApiTable rows={INTERACTIVE_TABLE_API} />
+
+        <h3 id="api-table-views">TableViews / TableViewProps</h3>
+        <p className="componentDesc">
+          {tx('把同一份 tableViews 传给 MarkdownWysiwygEditor、MarkdownPreview 和 ReportContentWithCharts。注册的组件会收到 config、columns、rows 和 fallback。', 'Pass the same tableViews to MarkdownWysiwygEditor, MarkdownPreview and ReportContentWithCharts. Registered components receive config, columns, rows and fallback.')}
+        </p>
+        <ApiTable rows={TABLE_VIEW_API} />
 
         <h3 id="api-markdown-preview">MarkdownPreview</h3>
         <ApiTable rows={PREVIEW_API} />

@@ -1,5 +1,7 @@
 'use client';
 
+import type { TableViews } from '../tableView/types';
+import { TableViewMount } from '../tableView/TableViewMount';
 import { useRef, type ComponentProps } from 'react';
 import type { ChartTheme } from '../chart/types';
 import type { OnCitationEnter, OnCitationLeave } from '../citationTypes';
@@ -12,6 +14,7 @@ export interface ReportContentWithChartsProps
   extends Omit<ComponentProps<typeof ReportContent>, 'ref'> {
   onCitationEnter?: OnCitationEnter;
   onCitationLeave?: OnCitationLeave;
+  tableViews?: TableViews;
   chartTheme?: ChartTheme | null;
   /** 内置左缘目录，默认关闭。 */
   toc?: boolean;
@@ -24,6 +27,7 @@ export function ReportContentWithCharts({
   onCitationEnter,
   onCitationLeave,
   chartTheme,
+  tableViews,
   className,
   html,
   toc = false,
@@ -34,6 +38,9 @@ export function ReportContentWithCharts({
   return (
     <div ref={ref} className={className}>
       <ReaderReportContent html={html} toc={toc} {...rest} />
+      {tableViews ? (
+        <TableViewMount containerRef={ref} html={html} tableViews={tableViews} />
+      ) : null}
       <ChartMount
         containerRef={ref}
         chartTheme={chartTheme}

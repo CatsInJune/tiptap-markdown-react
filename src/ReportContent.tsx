@@ -17,14 +17,23 @@ export interface ReportContentProps
  * 规范正文类**，保证「编辑所见 = 预览所见 = 发布后读者所见」。
  * 用于阅读页首屏直出（SEO 可见），无需 JS 即可显示。
  */
-export function ReportContent({ html, className, ...rest }: ReportContentProps) {
+export function ReportContent({ html, ...rest }: ReportContentProps) {
+  return <ReportContentBody {...rest} markup={{ __html: html }} />;
+}
+
+/** 共用正文结构。客户端可复用 markup，服务端无需 React Hooks。 */
+export function ReportContentBody({
+  markup,
+  className,
+  ...rest
+}: Omit<ReportContentProps, 'html'> & { markup: { __html: string } }) {
   return (
     <div
       {...rest}
       className={
         className ? `${styles.editorContent} ${className}` : styles.editorContent
       }
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={markup}
     />
   );
 }
