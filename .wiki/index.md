@@ -23,6 +23,8 @@
 
 启用匿名评价后，读者可投票、改选或补充改进意见。维护者可按[文档评价指南](../deploy/mdkit/feedback.md)查看每篇文档的票数和留言。正式站的构建、发布和线上版本核对见[生产发布说明](../AGENTS.md#mdkitcn-生产发布)。
 
+[站点更新日志](https://mdkit.cn/#/changelog)使用 [releases.ts](../site/src/releases.ts) 中的中英文记录。顶部的版本号从库的 `package.json` 读取。每次发版时，将对应版本的记录放在列表首位，填写版本提交的完整 SHA，并按变更类型选择标签。[版本一致性测试](../scripts/site-releases.test.mjs)会在 CI 中检查首条记录。
+
 ## 外部文档分工
 
 | 载体 | 受众 | 内容 |
