@@ -44,6 +44,8 @@ function createIndex(): SearchItem[] {
     ['api-ref-methods', 'Ref 方法', 'Ref methods'],
     ['api-editor-toolbar', 'EditorToolbar', 'EditorToolbar'],
     ['api-equations', '公式', 'Equations'],
+    ['api-interactive-tables', '交互表格 InteractiveTable / InteractiveTablePanel', 'InteractiveTable / InteractiveTablePanel'],
+    ['api-table-views', '表格视图 tableViews / readTableViewConfig', 'Table views / readTableViewConfig'],
     ['api-markdown-preview', 'MarkdownPreview', 'MarkdownPreview'],
     ['api-citations', '引用', 'Citations'],
     ['api-citation-interactive', 'CitationInteractive', 'CitationInteractive'],

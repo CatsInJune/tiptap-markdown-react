@@ -742,3 +742,9 @@ button { cursor: pointer; }
 .renderFields button[aria-pressed='true'] { border-color: #c3f53c; color: #c3f53c; }
 .renderResult pre { margin-bottom: 0; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 .8rem/1.5 var(--mono); }
 @media (max-width: 640px) { .renderFrame { grid-template-columns: 1fr; } }
+
+/* Reserve the left gutter for the two independent block handles. */
+@media (min-width: 768px) {
+  .tripDemoEditor { padding-inline-start: 32px; }
+}
+.demoCardBody:has(.tripDemoEditor, [data-interactive-table-panel]) { max-height: none; }

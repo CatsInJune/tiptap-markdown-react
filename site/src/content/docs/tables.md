@@ -22,6 +22,8 @@ group: author
 
 把指针移到表格边缘，用手柄选中整行或整列。在菜单中插入、删除或清空内容。清空表头行会保留表头单元格的结构。要重置列宽，先选中整列。
 
+需要根据滑块实时重算结果时，参阅[交互表格与独立面板](#/docs/interactive-tables)。
+
 <!-- en -->
 
 # Edit tables
@@ -42,3 +44,5 @@ Paste the following Markdown into an empty paragraph, or insert a table from the
 ## Adjust rows and columns {#rows}
 
 Hover at a table edge and select a row or column with its handle. Its menu can insert, delete, or clear content. Clearing a header row preserves its header cells. Select the entire column before resetting widths.
+
+For live calculations with sliders, see [Interactive tables and standalone panels](#/docs/interactive-tables).
